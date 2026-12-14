@@ -1,0 +1,30 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Signe de la neige : Flocons. Des cristaux filent, s'arrêtent et
+     s'ouvrent en flocons à six branches, dont les éclats retombent
+     doucement : on se glisse entre les flocons qui descendent. -->
+<action label="top">
+  <repeat><times>9999</times><action>
+    <fire><direction type="absolute">110+$rand*140</direction><bulletRef label="flake"/></fire>
+    <wait>38-$rank*10</wait>
+  </action></repeat>
+</action>
+<bullet label="flake" shape="big" color="cyan">
+  <speed>2.2</speed>
+  <action>
+    <changeSpeed><speed>0</speed><term>40</term></changeSpeed>
+    <wait>45</wait>
+    <repeat><times>6</times><action>
+      <fire><direction type="sequence">60</direction><speed>0.4</speed><bulletRef label="crystal"/></fire>
+      <fire><direction type="sequence">0</direction><speed>0.8</speed><bulletRef label="crystal"/></fire>
+    </action></repeat>
+    <vanish/>
+  </action>
+</bullet>
+<bullet label="crystal" color="white">
+  <action>
+    <changeDirection><direction type="absolute">180</direction><term>150</term></changeDirection>
+    <changeSpeed><speed>0.9+$rank*0.4</speed><term>150</term></changeSpeed>
+  </action>
+</bullet>
+</bulletml>

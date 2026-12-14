@@ -95,7 +95,13 @@ vaincus restent attelés, en épaves. Certains décors ont leur monstre en
 grand boss : sur la **plage**, un **crabe géant** qui marche de côté le
 long de l'eau, une tourelle au bout de chaque pince ; au **château**, un
 **dragon** qui vole en traînant son long corps, ou une **araignée géante**
-aux huit pattes articulées. Un corps qui grandit avec le niveau,
+aux huit pattes articulées ; au-dessus du **canyon**, parfois un **aigle**
+qui plane en huit, les tourelles au bout des ailes ; dans la **forêt**,
+parfois un **serpent** dressé, capuchon ouvert, dont le corps suit le
+chemin de la tête. Pendant ses phases d'attaque, le serpent se ramasse
+(il tremble, ses yeux rougissent, un trait rouge montre où il vise), puis
+**fonce sur l'avion** et revient à sa place : il faut quitter le point
+visé avant la ruée. Un corps qui grandit avec le niveau,
 des groupes de tourelles échelonnés de haut en bas et symétriques : la
 tourelle de gauche tire en miroir de celle de droite. Le grand boss a trois
 phases, chacune avec ses propres attaques ; une phase non vaincue à temps
@@ -137,13 +143,15 @@ Parsec47. Ce dépôt en contient un interpréteur écrit de zéro (`src/bulletml
 et sa propre bibliothèque de motifs (`patterns/`) ; aucun code ni motif de
 ces jeux n'est repris.
 
-La bibliothèque compte 31 motifs : 4 trajectoires, 16 attaques de boss
+La bibliothèque compte 64 motifs : 4 trajectoires, 20 attaques de boss
 (éventail, rosace, pluie, éclat, fouet, croix, rideau, tourbillon, pli qui
 se fige puis se replie sur le joueur, graines qui se fendent, aiguilles,
 serpents, ailes rabattues par la pesanteur, treillis, éventail de lasers,
-balayage de lasers), les attaques signatures des monstres (marée de bulles
-du crabe, toile de l'araignée, souffle du dragon), et les tirs des ennemis,
-tourelles et bateaux.
+balayage de lasers, hélice, chevrotine, moulinet, couronnes à brèche), les
+attaques signatures des monstres (marée de bulles du crabe, toile de
+l'araignée, souffle du dragon, chevrons de plumes de l'aigle, crachats de
+venin du serpent), les 25 spell cards, et les tirs des ennemis, tourelles
+et bateaux ; les petits ennemis tirent aussi de grosses boules lentes.
 
 **Formes de projectiles.** Une extension, que les autres interpréteurs
 ignorent : l'attribut `shape` d'un `<bullet>` choisit son allure et ce qui

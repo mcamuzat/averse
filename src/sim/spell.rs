@@ -19,7 +19,7 @@ pub enum Site {
     /// La gueule des monstres, l'avant des autres.
     Mouth,
     /// La première paire de tourelles, en miroir : les pinces du crabe,
-    /// les ailes du dragon.
+    /// les ailes du dragon et de l'aigle, le capuchon du serpent.
     Pair,
 }
 
@@ -31,6 +31,10 @@ pub enum SpellCard {
     SpiderLegs,
     DragonBlaze,
     DragonScales,
+    EagleTalons,
+    EagleGaze,
+    SnakeCoils,
+    SnakeFangs,
     PaperCranes,
     RainStorm,
     FoldRose,
@@ -40,6 +44,9 @@ pub enum SpellCard {
     WaterCascade,
     FireworkBloom,
     PaperBoomerangs,
+    SnowFlakes,
+    TimeClock,
+    ShootingStars,
     // Les cartes de nuit : l'écran s'éteint, l'avion ne voit qu'autour de
     // lui.
     BlackMoonEclipse,
@@ -48,13 +55,17 @@ pub enum SpellCard {
 }
 
 impl SpellCard {
-    pub const ALL: [SpellCard; 18] = [
+    pub const ALL: [SpellCard; 25] = [
         SpellCard::CrabTide,
         SpellCard::CrabClaws,
         SpellCard::SpiderSilk,
         SpellCard::SpiderLegs,
         SpellCard::DragonBlaze,
         SpellCard::DragonScales,
+        SpellCard::EagleTalons,
+        SpellCard::EagleGaze,
+        SpellCard::SnakeCoils,
+        SpellCard::SnakeFangs,
         SpellCard::PaperCranes,
         SpellCard::RainStorm,
         SpellCard::FoldRose,
@@ -64,6 +75,9 @@ impl SpellCard {
         SpellCard::WaterCascade,
         SpellCard::FireworkBloom,
         SpellCard::PaperBoomerangs,
+        SpellCard::SnowFlakes,
+        SpellCard::TimeClock,
+        SpellCard::ShootingStars,
         SpellCard::BlackMoonEclipse,
         SpellCard::NightFireflies,
         SpellCard::ShadowBats,
@@ -78,6 +92,10 @@ impl SpellCard {
             SpellCard::SpiderLegs => "Signe de l'araignée : Huit pattes",
             SpellCard::DragonBlaze => "Signe du dragon : Souffle ardent",
             SpellCard::DragonScales => "Signe du dragon : Pluie d'écailles",
+            SpellCard::EagleTalons => "Signe de l'aigle : Serres",
+            SpellCard::EagleGaze => "Signe de l'aigle : Regard du rapace",
+            SpellCard::SnakeCoils => "Signe du serpent : Anneaux",
+            SpellCard::SnakeFangs => "Signe du serpent : Crocs venimeux",
             SpellCard::PaperCranes => "Signe du papier : Mille grues",
             SpellCard::RainStorm => "Signe de l'averse : Orage",
             SpellCard::FoldRose => "Signe du pliage : Rose des vents",
@@ -87,6 +105,9 @@ impl SpellCard {
             SpellCard::WaterCascade => "Signe de l'eau : Cascade",
             SpellCard::FireworkBloom => "Signe du feu : Feu d'artifice",
             SpellCard::PaperBoomerangs => "Signe du papier : Boomerangs",
+            SpellCard::SnowFlakes => "Signe de la neige : Flocons",
+            SpellCard::TimeClock => "Signe du temps : Horloge",
+            SpellCard::ShootingStars => "Signe des étoiles : Étoiles filantes",
             SpellCard::BlackMoonEclipse => "Signe de la lune noire : Éclipse",
             SpellCard::NightFireflies => "Signe de la nuit : Lucioles",
             SpellCard::ShadowBats => "Signe de l'ombre : Chauves-souris",
@@ -110,6 +131,8 @@ impl SpellCard {
             SpellCard::CrabTide | SpellCard::CrabClaws => Some(Form::Crab),
             SpellCard::SpiderSilk | SpellCard::SpiderLegs => Some(Form::Spider),
             SpellCard::DragonBlaze | SpellCard::DragonScales => Some(Form::Dragon),
+            SpellCard::EagleTalons | SpellCard::EagleGaze => Some(Form::Eagle),
+            SpellCard::SnakeCoils | SpellCard::SnakeFangs => Some(Form::Snake),
             SpellCard::PaperCranes
             | SpellCard::RainStorm
             | SpellCard::FoldRose
@@ -119,6 +142,9 @@ impl SpellCard {
             | SpellCard::WaterCascade
             | SpellCard::FireworkBloom
             | SpellCard::PaperBoomerangs
+            | SpellCard::SnowFlakes
+            | SpellCard::TimeClock
+            | SpellCard::ShootingStars
             | SpellCard::BlackMoonEclipse
             | SpellCard::NightFireflies
             | SpellCard::ShadowBats => None,
@@ -134,6 +160,10 @@ impl SpellCard {
             SpellCard::SpiderLegs => (Site::Pair, Pattern::SpellLegs),
             SpellCard::DragonBlaze => (Site::Mouth, Pattern::SpellBlaze),
             SpellCard::DragonScales => (Site::Pair, Pattern::SpellScales),
+            SpellCard::EagleTalons => (Site::Pair, Pattern::SpellTalons),
+            SpellCard::EagleGaze => (Site::Mouth, Pattern::SpellGaze),
+            SpellCard::SnakeCoils => (Site::Pair, Pattern::SpellCoils),
+            SpellCard::SnakeFangs => (Site::Mouth, Pattern::SpellFangs),
             SpellCard::PaperCranes => (Site::Mouth, Pattern::SpellCranes),
             SpellCard::RainStorm => (Site::Mouth, Pattern::SpellStorm),
             SpellCard::FoldRose => (Site::Mouth, Pattern::SpellRose),
@@ -143,6 +173,9 @@ impl SpellCard {
             SpellCard::WaterCascade => (Site::Mouth, Pattern::SpellCascade),
             SpellCard::FireworkBloom => (Site::Mouth, Pattern::SpellFireworks),
             SpellCard::PaperBoomerangs => (Site::Mouth, Pattern::SpellBoomerangs),
+            SpellCard::SnowFlakes => (Site::Mouth, Pattern::SpellSnowflakes),
+            SpellCard::TimeClock => (Site::Mouth, Pattern::SpellClock),
+            SpellCard::ShootingStars => (Site::Mouth, Pattern::SpellMeteors),
             SpellCard::BlackMoonEclipse => (Site::Mouth, Pattern::SpellEclipse),
             SpellCard::NightFireflies => (Site::Mouth, Pattern::SpellFireflies),
             SpellCard::ShadowBats => (Site::Mouth, Pattern::SpellBats),
@@ -222,7 +255,7 @@ mod tests {
         assert_eq!(deal(42), deal(42));
         // Et toutes les cartes communes finissent par sortir.
         let seen: std::collections::HashSet<_> = (1..300).flat_map(deal).collect();
-        assert_eq!(seen.len(), 12);
+        assert_eq!(seen.len(), 15);
     }
 
     #[test]

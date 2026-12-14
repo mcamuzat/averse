@@ -1,0 +1,35 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Signe du serpent : Crocs venimeux. Deux traits de flèches serrés, de
+     part et d'autre de l'avion, qui mordent tour à tour ; entre les
+     morsures, des crachats qui éclatent en couronnes. -->
+<action label="top1">
+  <repeat><times>9999</times><action>
+    <repeat><times>12+$rank*6</times><action>
+      <fire><direction type="aim">-9</direction><speed>2.6+$rank*0.6</speed><bullet shape="arrow" color="purple"/></fire>
+      <fire><direction type="aim">9</direction><speed>2.6+$rank*0.6</speed><bullet shape="arrow" color="purple"/></fire>
+      <wait>3</wait>
+    </action></repeat>
+    <wait>60-$rank*20</wait>
+  </action></repeat>
+</action>
+<action label="top2">
+  <wait>45</wait>
+  <repeat><times>9999</times><action>
+    <fire><direction type="aim">-60+$rand*120</direction><bulletRef label="spit"/></fire>
+    <wait>50-$rank*15</wait>
+  </action></repeat>
+</action>
+<bullet label="spit" shape="bubble" color="green">
+  <speed>1.8</speed>
+  <action>
+    <changeSpeed><speed>0.3</speed><term>45</term></changeSpeed>
+    <wait>50</wait>
+    <fire><direction type="absolute">$rand*360</direction><speed>1.0+$rank*0.4</speed><bullet color="green"/></fire>
+    <repeat><times>9+$rank*4</times><action>
+      <fire><direction type="sequence">360/(10+$rank*4)</direction><speed type="sequence">0</speed><bullet color="green"/></fire>
+    </action></repeat>
+    <vanish/>
+  </action>
+</bullet>
+</bulletml>

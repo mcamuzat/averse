@@ -1,0 +1,11 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Une grosse boule lente, visée : bien visible, mais large à contourner. -->
+<action label="top">
+  <wait>30+$rand*40</wait>
+  <repeat><times>99</times><action>
+    <fire><direction type="aim">0</direction><speed>0.9+$rank*0.8</speed><bullet shape="big"/></fire>
+    <wait>110-$rank*50</wait>
+  </action></repeat>
+</action>
+</bulletml>

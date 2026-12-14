@@ -1,0 +1,24 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Plumes (aigle) : des chevrons de flèches visés, pointe en avant, et une
+     pluie de plumes qui tombe lentement du bec. -->
+<action label="top1">
+  <repeat><times>9999</times><action>
+    <fire><direction type="aim">0</direction><speed>2.2+$rank*0.6</speed><bullet shape="arrow"/></fire>
+    <repeat><times>5</times><action>
+      <fire><direction type="sequence">5</direction><speed type="sequence">-0.18</speed><bullet shape="arrow"/></fire>
+    </action></repeat>
+    <fire><direction type="aim">-5</direction><speed>2.02+$rank*0.6</speed><bullet shape="arrow"/></fire>
+    <repeat><times>4</times><action>
+      <fire><direction type="sequence">-5</direction><speed type="sequence">-0.18</speed><bullet shape="arrow"/></fire>
+    </action></repeat>
+    <wait>55-$rank*20</wait>
+  </action></repeat>
+</action>
+<action label="top2">
+  <repeat><times>9999</times><action>
+    <fire><direction type="absolute">140+$rand*80</direction><speed>0.7+$rand*0.6</speed><bullet shape="rice"/></fire>
+    <wait>9-$rank*4</wait>
+  </action></repeat>
+</action>
+</bulletml>

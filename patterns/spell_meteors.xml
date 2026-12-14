@@ -1,0 +1,21 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Signe des étoiles : Étoiles filantes. Des flèches rapides traversent
+     l'écran en semant derrière elles une traînée de poussière lente : la
+     flèche passe vite, sa traînée reste et barre le chemin. -->
+<action label="top">
+  <repeat><times>9999</times><action>
+    <fire><direction type="aim">-35+$rand*70</direction><bulletRef label="star"/></fire>
+    <wait>40-$rank*12</wait>
+  </action></repeat>
+</action>
+<bullet label="star" shape="arrow" color="yellow">
+  <speed>3.2</speed>
+  <action>
+    <repeat><times>10</times><action>
+      <wait>8</wait>
+      <fire><direction type="relative">150+$rand*60</direction><speed>0.3+$rand*0.5</speed><bullet color="pink"/></fire>
+    </action></repeat>
+  </action>
+</bullet>
+</bulletml>

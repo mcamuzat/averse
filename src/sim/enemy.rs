@@ -56,7 +56,13 @@ impl Size {
 
     pub fn guns(self) -> &'static [Pattern] {
         match self {
-            Size::Small => &[Pattern::SmallAimed, Pattern::SmallTrio],
+            // Les petits tirent aussi de grosses boules, lentes et larges.
+            Size::Small => &[
+                Pattern::SmallAimed,
+                Pattern::SmallTrio,
+                Pattern::SmallHeavy,
+                Pattern::SmallTwin,
+            ],
             Size::Middle => &[
                 Pattern::MiddleRing,
                 Pattern::MiddleStream,

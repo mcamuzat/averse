@@ -57,6 +57,8 @@ const PARASOLS: [Vec3; 3] = [
 const HELI: Vec3 = Vec3::new(0.88, 0.72, 0.3);
 const TANK: Vec3 = Vec3::new(0.46, 0.45, 0.3);
 const DARK: Vec3 = Vec3::new(0.16, 0.16, 0.15);
+const BEAK: Vec3 = Vec3::new(0.95, 0.75, 0.2);
+const TONGUE: Vec3 = Vec3::new(0.8, 0.15, 0.2);
 
 /// Les couleurs d'un décor : le chenal, son ondulation (nulle sur une
 /// route), la terre des rives et la lisière entre les deux.
@@ -958,6 +960,8 @@ fn boss_body(f: &mut Facets, boss: &Boss, t: f32) {
         Form::Crab => crab(f, boss, t, paper),
         Form::Spider => spider(f, boss, t, paper, accent),
         Form::Dragon => dragon(f, boss, t, paper, accent),
+        Form::Eagle => eagle(f, boss, t, paper, accent),
+        Form::Snake => snake(f, boss, t, paper, accent),
     }
     for turret in &boss.turrets {
         let spin = t * 0.05 * turret.offset.x.signum();
@@ -1390,5 +1394,121 @@ fn dragon(f: &mut Facets, boss: &Boss, t: f32, paper: Vec3, accent: Vec3) {
             at(side * 0.1, -0.5),
             DARK * 2.5,
         );
+    }
+}
+
+/// L'aigle : deux grandes ailes aux rémiges étagées, qui battent lentement,
+/// une queue en éventail, et la tête blanche au bec crochu.
+fn eagle(f: &mut Facets, boss: &Boss, t: f32, paper: Vec3, accent: Vec3) {
+    let (c, h) = (boss.pos, boss.plan.half_size);
+    let at = |x: f32, y: f32| c + Vec2::new(x * h.x, y * h.y);
+    // La queue, en éventail derrière le corps.
+    for k in 0..5 {
+        let a = (k as f32 - 2.0) * 0.22;
+        let dir = Vec2::new(a.sin(), a.cos());
+        let root = at(0.0, 0.45);
+        let tip = root + dir * h.y * 0.95;
+        let side = dir.perp() * h.x * 0.13;
+        f.tri(
+            root,
+            tip + side,
+            tip - side,
+            paper * (0.85 + 0.08 * (k % 2) as f32),
+        );
+    }
+    // Les ailes : un bord d'attaque de l'épaule à la pointe, et derrière
+    // lui des rémiges, plus longues vers la pointe.
+    let flap = 0.5 + 0.5 * (t * 0.05).sin();
+    let span = h.x * (2.1 + 0.3 * flap);
+    const FEATHERS: usize = 7;
+    for side in [1.0, -1.0] {
+        let shoulder = at(side * 0.35, -0.15);
+        let tip = c + Vec2::new(side * span, -h.y * (0.05 + 0.35 * flap));
+        f.tri(
+            shoulder,
+            tip,
+            at(side * 0.35, 0.45),
+            paper * 1.05 * shade(Vec2::new(side, -0.3)),
+        );
+        for k in 0..FEATHERS {
+            let a = shoulder.lerp(tip, k as f32 / FEATHERS as f32);
+            let b = shoulder.lerp(tip, (k + 1) as f32 / FEATHERS as f32);
+            let length = h.y * (0.55 + 0.5 * k as f32 / FEATHERS as f32);
+            let back = Vec2::new(side * h.x * 0.08, length);
+            let tone = if k % 2 == 0 { 0.9 } else { 0.78 };
+            f.tri(a, b, b + back, paper * tone);
+        }
+        limb(f, shoulder, tip, 3.0, accent * 0.7);
+    }
+    // Le corps, puis la tête blanche et le bec.
+    rosace(
+        f,
+        at(0.0, 0.1),
+        Vec2::new(h.x * 0.38, h.y * 0.6),
+        8,
+        0.0,
+        paper * 0.8,
+    );
+    cone(f, at(0.0, -0.6), h.x * 0.28, 7, 0.0, Vec3::splat(0.95));
+    f.tri(at(-0.12, -0.75), at(0.12, -0.75), at(0.0, -0.98), BEAK);
+}
+
+/// Le serpent : un corps d'anneaux qui suit le chemin de la tête, de plus
+/// en plus fin vers la queue, et la tête dressée, capuchon ouvert, la
+/// langue qui fourche. Il tremble avant de foncer.
+fn snake(f: &mut Facets, boss: &Boss, t: f32, paper: Vec3, accent: Vec3) {
+    let h = boss.plan.half_size;
+    let c = boss.pos + boss.coil_shake();
+    const RINGS: usize = 18;
+    let body = boss.body(RINGS, h.x * 0.55);
+    for (i, &at) in body.iter().enumerate().rev() {
+        let k = i as f32 / RINGS as f32;
+        let r = h.x * 0.5 * (1.0 - 0.7 * k);
+        let ahead = if i == 0 { boss.pos } else { body[i - 1] };
+        let turn = (ahead - at).to_angle();
+        pyramid(
+            f,
+            at,
+            r,
+            turn + TAU / 8.0,
+            paper * (0.8 + 0.12 * (i % 2) as f32),
+        );
+        // Le losange du dos.
+        let along = Vec2::from_angle(turn) * r * 0.6;
+        let across = along.perp() * 0.45;
+        f.poly(
+            &[at + along, at + across, at - along, at - across],
+            accent * 0.9,
+        );
+    }
+    // Le capuchon, marqué de deux ocelles.
+    rosace(f, c, Vec2::new(h.x, h.y * 0.7), 10, 0.0, paper * 0.75);
+    for side in [1.0, -1.0] {
+        let spot = c + Vec2::new(side * h.x * 0.45, h.y * 0.05);
+        cone(f, spot, h.x * 0.16, 6, 0.0, accent * 1.2);
+        cone(f, spot, h.x * 0.07, 6, 0.0, DARK);
+    }
+    // La tête, en avant du capuchon.
+    let at = |x: f32, y: f32| c + Vec2::new(x * h.x, y * h.y);
+    for side in [1.0, -1.0] {
+        f.poly(
+            &[
+                at(0.0, -1.0),
+                at(side * 0.38, -0.75),
+                at(side * 0.34, -0.35),
+                at(0.0, -0.3),
+            ],
+            paper * 1.05 * shade(Vec2::new(side, 0.0)),
+        );
+    }
+    // La langue fourchue, qui sort et rentre.
+    let out = 0.5 + 0.5 * (t * 0.15).sin();
+    if out > 0.3 {
+        let root = at(0.0, -1.0);
+        let fork = root + Vec2::new(0.0, -h.y * 0.35 * out);
+        limb(f, root, fork, 2.0, TONGUE);
+        for side in [1.0, -1.0] {
+            limb(f, fork, fork + Vec2::new(side * 4.0, -5.0), 1.5, TONGUE);
+        }
     }
 }

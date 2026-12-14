@@ -1209,7 +1209,7 @@ impl Game {
                 .iter()
                 .any(|e| e.unit.airborne() && e.mover.pos.distance(at) < e.unit.radius() * 0.7)
                 || self.boss.as_ref().is_some_and(|b| {
-                    b.plan.form.flies() && b.hit_test(at, -b.plan.half_size.y * 0.3)
+                    b.plan.form.rams() && b.hit_test(at, -b.plan.half_size.y * 0.3)
                 });
         if shot || rammed {
             self.on_player_hit();

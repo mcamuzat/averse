@@ -1,0 +1,28 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Signe de l'aigle : Serres. Chaque aile lance une rafale de flèches qui
+     part en dehors puis se rabat sur l'avion : deux serres qui se
+     referment. On attend qu'elles se croisent, puis on traverse. -->
+<action label="top1">
+  <repeat><times>9999</times><action>
+    <repeat><times>10+$rank*6</times><action>
+      <fire><direction type="aim">-60+$rand*10</direction><bulletRef label="talon"/></fire>
+      <wait>3</wait>
+    </action></repeat>
+    <wait>50-$rank*15</wait>
+  </action></repeat>
+</action>
+<action label="top2">
+  <wait>30</wait>
+  <repeat><times>9999</times><action>
+    <fire><direction type="absolute">160+$rand*40</direction><speed>0.8+$rank*0.3</speed><bullet shape="big" color="yellow"/></fire>
+    <wait>40-$rank*10</wait>
+  </action></repeat>
+</action>
+<bullet label="talon" shape="arrow" color="orange">
+  <speed>2.0+$rank*0.5</speed>
+  <action>
+    <changeDirection><direction type="aim">0</direction><term>60</term></changeDirection>
+  </action>
+</bullet>
+</bulletml>

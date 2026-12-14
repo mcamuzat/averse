@@ -3,10 +3,12 @@
 //! de gauche tire en miroir de celle de droite), et plusieurs phases dont
 //! chacune tire au hasard les attaques de chaque tourelle.
 //!
-//! Le corps prend l'une de six formes : une soucoupe qui vole, un grand
+//! Le corps prend l'une de huit formes : une soucoupe qui vole, un grand
 //! navire qui remonte la rivière, un train arrêté sur un pont (chaque wagon
 //! est une phase, la locomotive la dernière), et, selon le décor, un crabe
-//! géant qui arpente la plage, un dragon ou une araignée géante au château.
+//! géant qui arpente la plage, un dragon ou une araignée géante au château,
+//! un aigle au-dessus du canyon, un serpent dans la forêt, qui fonce sur
+//! l'avion.
 //!
 //! Comme dans Touhou, les phases alternent : une attaque tirée au hasard
 //! par les tourelles, puis une spell card écrite à la main (`spell`).
@@ -58,25 +60,41 @@ pub enum Form {
     Spider,
     /// Un dragon, qui vole en traînant son long corps derrière lui.
     Dragon,
+    /// Un aigle, qui plane en huit au-dessus du canyon ; ses ailes portent
+    /// les tourelles.
+    Eagle,
+    /// Un serpent dressé, capuchon ouvert, dont le corps suit le chemin de
+    /// la tête ; de temps en temps, il se ramasse et fonce sur l'avion.
+    Snake,
 }
 
 impl Form {
-    /// Seuls la soucoupe et le dragon volent, et peuvent donc percuter
-    /// l'avion.
-    pub fn flies(self) -> bool {
-        matches!(self, Form::Saucer | Form::Dragon)
+    /// Ceux qui peuvent percuter l'avion : ceux qui volent, et le serpent
+    /// qui se jette sur lui.
+    pub fn rams(self) -> bool {
+        matches!(
+            self,
+            Form::Saucer | Form::Dragon | Form::Eagle | Form::Snake
+        )
+    }
+
+    /// Ceux dont le corps suit le chemin de la tête.
+    fn trails(self) -> bool {
+        matches!(self, Form::Dragon | Form::Snake)
     }
 }
 
 impl Form {
     /// L'attaque signature d'un monstre, tirée de sa gueule à chaque phase :
     /// des bulles pour le crabe, une toile pour l'araignée, du feu pour le
-    /// dragon.
+    /// dragon, des plumes pour l'aigle, du venin pour le serpent.
     pub fn signature(self) -> Option<Pattern> {
         match self {
             Form::Crab => Some(Pattern::BossBubbles),
             Form::Spider => Some(Pattern::BossWeb),
             Form::Dragon => Some(Pattern::BossFlame),
+            Form::Eagle => Some(Pattern::BossFeathers),
+            Form::Snake => Some(Pattern::BossVenom),
             Form::Saucer | Form::Ship | Form::Train => None,
         }
     }
@@ -90,14 +108,36 @@ impl Form {
                 Form::Crab => -0.9,
                 Form::Spider => -0.95,
                 Form::Dragon => -1.3,
+                Form::Eagle => -0.95,
+                Form::Snake => -1.0,
                 Form::Saucer | Form::Ship | Form::Train => -0.6,
             },
         )
     }
 }
 
-/// Positions retenues pour le corps du dragon, une par image.
-pub const TRAIL: usize = 120;
+/// Positions retenues pour le corps du dragon et du serpent, une par image.
+pub const TRAIL: usize = 240;
+
+/// Repos du serpent entre deux ruées, en images.
+const LUNGE_REST: u32 = 260;
+/// Vitesse de la ruée, puis du retour, en unités par image.
+const STRIKE_SPEED: f32 = 7.5;
+const RETURN_SPEED: f32 = 3.0;
+
+/// La ruée du serpent : il se ramasse en visant l'avion, fonce vers le
+/// point visé, puis revient à sa place. Les autres boss restent au repos.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Lunge {
+    /// Il ondule ; la prochaine ruée dans `wait` images.
+    Rest { wait: u32 },
+    /// Il se ramasse en visant `at` ; il part dans `left` images.
+    Coil { at: Vec2, left: u32 },
+    /// Il fonce vers `at`.
+    Strike { at: Vec2 },
+    /// Il revient à sa place.
+    Return,
+}
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct BossPlan {
@@ -133,6 +173,8 @@ impl BossPlan {
         let water = biome.channel() == Channel::Water;
         let form = match (big, biome) {
             (true, Biome::Beach) => Form::Crab,
+            (true, Biome::Canyon) if roll < 0.5 => Form::Eagle,
+            (true, Biome::Forest) if roll < 0.5 => Form::Snake,
             (true, Biome::Castle) if roll < 0.5 => Form::Dragon,
             (true, Biome::Castle) => Form::Spider,
             (true, _) if roll < 0.4 => Form::Saucer,
@@ -159,6 +201,9 @@ impl BossPlan {
             (Form::Crab, _) => Vec2::new(78.0 + extra, 46.0 + extra * 0.5),
             (Form::Spider, _) => Vec2::new(46.0 + extra * 0.5, 54.0 + extra * 0.5),
             (Form::Dragon, _) => Vec2::new(46.0 + extra * 0.5, 38.0 + extra * 0.3),
+            (Form::Eagle, _) => Vec2::new(44.0 + extra * 0.4, 36.0 + extra * 0.3),
+            // La tête et son capuchon ; le corps suit derrière.
+            (Form::Snake, _) => Vec2::new(30.0 + extra * 0.3, 32.0 + extra * 0.3),
         };
         let groups = if big {
             // Un monstre crache déjà son attaque signature : une paire de
@@ -205,6 +250,12 @@ impl BossPlan {
                     ),
                     // Le long des ailes, de l'épaule vers la pointe.
                     Form::Dragon => Vec2::new((0.9 + 1.1 * k) * half_size.x, 0.15 * half_size.y),
+                    Form::Eagle => Vec2::new((0.8 + 1.2 * k) * half_size.x, -0.1 * half_size.y),
+                    // Sur le bord du capuchon, de haut en bas.
+                    Form::Snake => Vec2::new(
+                        rng.range(0.75, 0.95) * half_size.x,
+                        (0.9 * k - 0.4) * half_size.y,
+                    ),
                 }
             })
             .collect();
@@ -275,10 +326,13 @@ impl BossPlan {
             phases,
             hue: match form {
                 // Les monstres ont leur couleur : crabe rouge, araignée
-                // violette, dragon vert, rouge ou doré.
+                // violette, dragon vert, rouge ou doré, aigle brun, serpent
+                // vert, turquoise ou pourpre.
                 Form::Crab => 0.02,
                 Form::Spider => 0.78,
                 Form::Dragon => [0.33, 0.0, 0.12][(rng.unit() * 3.0) as usize % 3],
+                Form::Eagle => 0.07,
+                Form::Snake => [0.28, 0.47, 0.85][(rng.unit() * 3.0) as usize % 3],
                 Form::Saucer | Form::Ship | Form::Train => rng.unit(),
             },
         }
@@ -388,8 +442,10 @@ pub struct Boss {
     pub flash: u32,
     pub turrets: Vec<Turret>,
     /// Les dernières positions, de la plus récente à la plus ancienne : le
-    /// corps du dragon les suit.
+    /// corps du dragon et celui du serpent les suivent.
     pub trail: VecDeque<Vec2>,
+    /// La ruée du serpent.
+    pub lunge: Lunge,
 }
 
 impl Boss {
@@ -405,6 +461,7 @@ impl Boss {
             flash: 0,
             turrets: Vec::new(),
             trail: VecDeque::with_capacity(TRAIL + 1),
+            lunge: Lunge::Rest { wait: LUNGE_REST },
             plan,
         };
         boss.arm_phase();
@@ -412,6 +469,10 @@ impl Boss {
     }
 
     fn arm_phase(&mut self) {
+        // Une phase qui s'achève interrompt la ruée : le serpent rentre.
+        if matches!(self.lunge, Lunge::Coil { .. } | Lunge::Strike { .. }) {
+            self.lunge = Lunge::Return;
+        }
         // Le train avance d'une voiture : la suivante, à gauche, vient au
         // centre en douceur.
         if self.plan.form == Form::Train && self.phase > 0 {
@@ -524,7 +585,9 @@ impl Boss {
         self.time += 1;
         self.flash = self.flash.saturating_sub(1);
         let form = self.plan.form;
-        if form == Form::Dragon {
+        // Immobile, le serpent ne laisse pas de trace : son corps ne se
+        // tasse pas derrière la tête.
+        if form.trails() && !matches!(self.lunge, Lunge::Coil { .. }) {
             self.trail.push_front(self.pos);
             self.trail.truncate(TRAIL);
         }
@@ -532,12 +595,23 @@ impl Boss {
             // Le pont du train fait partie du décor : il descend avec lui.
             self.pos.y -= match form {
                 Form::Train => scene.scroll,
-                Form::Saucer | Form::Ship | Form::Crab | Form::Spider | Form::Dragon => ENTRY_SPEED,
+                Form::Saucer
+                | Form::Ship
+                | Form::Crab
+                | Form::Spider
+                | Form::Dragon
+                | Form::Eagle
+                | Form::Snake => ENTRY_SPEED,
             };
             match form {
                 Form::Ship => self.pos.x = scene.river,
                 Form::Crab => self.pos.x = crab_home(scene),
-                Form::Saucer | Form::Train | Form::Spider | Form::Dragon => {}
+                Form::Saucer
+                | Form::Train
+                | Form::Spider
+                | Form::Dragon
+                | Form::Eagle
+                | Form::Snake => {}
             }
             if self.pos.y <= HOME_Y {
                 self.pos.y = HOME_Y;
@@ -583,6 +657,24 @@ impl Boss {
                 );
                 self.pos += (target - self.pos) * 0.1;
             }
+            Form::Eagle => {
+                // Il plane en huit : l'aller-retour en largeur, deux
+                // boucles en hauteur.
+                let sway = HALF_W - self.plan.half_size.x * 2.4;
+                let target = Vec2::new(
+                    (t * 0.009).sin() * sway.max(0.0) * 0.8,
+                    HOME_Y + (t * 0.018).sin() * 35.0,
+                );
+                self.pos += (target - self.pos) * 0.08;
+            }
+            Form::Snake => {
+                let sway = HALF_W - self.plan.half_size.x * 2.5;
+                let home = Vec2::new(
+                    (t * 0.012).sin() * sway.max(0.0) * 0.7,
+                    HOME_Y + (t * 0.031).sin() * 30.0,
+                );
+                self.lunge_step(home, target, rank);
+            }
         }
         for turret in &mut self.turrets {
             turret.mover.pos = self.pos + turret.offset;
@@ -605,6 +697,93 @@ impl Boss {
         }
         self.phase_frames = self.phase_frames.saturating_sub(1);
         (self.phase_frames == 0).then(|| self.next_phase(true))
+    }
+
+    /// La ruée du serpent, une image. Il ne fonce que pendant une phase
+    /// d'attaque : une spell card se joue sur place.
+    fn lunge_step(&mut self, home: Vec2, target: Vec2, rank: f32) {
+        let free = self.pause == 0 && self.current().is_some_and(|p| p.spell.is_none());
+        self.lunge = match self.lunge {
+            Lunge::Rest { wait } => {
+                self.pos += (home - self.pos) * 0.08;
+                match (free, wait) {
+                    (true, 0) => Lunge::Coil {
+                        // Pas jusqu'au bord : il reste un peu de place
+                        // derrière l'avion.
+                        at: Vec2::new(
+                            target.x.clamp(-HALF_W + 30.0, HALF_W - 30.0),
+                            target.y.max(-HALF_H * 0.8),
+                        ),
+                        left: (60.0 - 25.0 * rank) as u32,
+                    },
+                    (true, _) => Lunge::Rest { wait: wait - 1 },
+                    (false, _) => Lunge::Rest { wait },
+                }
+            }
+            // Il s'immobilise (le dessin le fait trembler) : l'annonce de
+            // la ruée.
+            Lunge::Coil { at, left } => match left {
+                0 => Lunge::Strike { at },
+                _ => Lunge::Coil { at, left: left - 1 },
+            },
+            Lunge::Strike { at } => {
+                let to = at - self.pos;
+                if to.length() <= STRIKE_SPEED {
+                    self.pos = at;
+                    Lunge::Return
+                } else {
+                    self.pos += to.normalize() * STRIKE_SPEED;
+                    Lunge::Strike { at }
+                }
+            }
+            Lunge::Return => {
+                self.pos += (home - self.pos).clamp_length_max(RETURN_SPEED);
+                if self.pos.distance(home) < 6.0 {
+                    Lunge::Rest { wait: LUNGE_REST }
+                } else {
+                    Lunge::Return
+                }
+            }
+        };
+    }
+
+    /// Le tremblement de la tête du serpent quand il se ramasse, à ajouter
+    /// à sa position pour le dessin.
+    pub fn coil_shake(&self) -> Vec2 {
+        match self.lunge {
+            Lunge::Coil { .. } => Vec2::new((self.time as f32 * 1.9).sin() * 2.5, 0.0),
+            _ => Vec2::ZERO,
+        }
+    }
+
+    /// Le corps du serpent : `count` points espacés de `gap` le long du
+    /// chemin de sa tête, de la tête vers la queue. Faute de chemin assez
+    /// long, la queue repart tout droit vers le haut.
+    pub fn body(&self, count: usize, gap: f32) -> Vec<Vec2> {
+        let mut points = Vec::with_capacity(count);
+        let mut prev = self.pos;
+        let mut need = gap;
+        for &p in &self.trail {
+            let mut step = p - prev;
+            let mut len = step.length();
+            while len >= need && points.len() < count {
+                prev += step * (need / len);
+                points.push(prev);
+                step = p - prev;
+                len = step.length();
+                need = gap;
+            }
+            if points.len() == count {
+                return points;
+            }
+            need -= len;
+            prev = p;
+        }
+        while points.len() < count {
+            let last = points.last().copied().unwrap_or(self.pos);
+            points.push(last + Vec2::new(0.0, gap));
+        }
+        points
     }
 
     /// Le corps est une ellipse ; intouchable pendant l'entrée et les pauses.
@@ -671,6 +850,8 @@ mod tests {
         let biome = match form {
             Form::Crab => Biome::Beach,
             Form::Spider | Form::Dragon => Biome::Castle,
+            Form::Eagle => Biome::Canyon,
+            Form::Snake => Biome::Forest,
             Form::Saucer | Form::Ship | Form::Train => Biome::River,
         };
         plans(biome, big)
@@ -693,9 +874,116 @@ mod tests {
         assert!(plans(Biome::Castle, true).all(|p| matches!(p.form, Form::Dragon | Form::Spider)));
         plan_of(Form::Dragon, true);
         plan_of(Form::Spider, true);
-        // Les monstres ne volent pas tous : seul le dragon peut percuter.
-        assert!(Form::Dragon.flies());
-        assert!(!Form::Crab.flies() && !Form::Spider.flies());
+        // Les monstres ne volent pas tous : le crabe et l'araignée ne
+        // percutent pas.
+        assert!(Form::Dragon.rams());
+        assert!(!Form::Crab.rams() && !Form::Spider.rams());
+    }
+
+    #[test]
+    fn an_eagle_over_the_canyon_and_a_snake_in_the_forest() {
+        let eagle = plan_of(Form::Eagle, true);
+        let snake = plan_of(Form::Snake, true);
+        assert!(Form::Eagle.rams() && Form::Snake.rams());
+        // Pas partout, ni en boss intermédiaire.
+        for biome in [Biome::River, Biome::Village, Biome::Ice] {
+            assert!(plans(biome, true).all(|p| !matches!(p.form, Form::Eagle | Form::Snake)));
+        }
+        for biome in [Biome::Canyon, Biome::Forest] {
+            assert!(plans(biome, false).all(|p| !matches!(p.form, Form::Eagle | Form::Snake)));
+            // Et pas toujours : la soucoupe et le train y viennent aussi.
+            assert!(plans(biome, true).any(|p| p.form == Form::Saucer));
+        }
+        // Leurs cartes d'abord.
+        for plan in [&eagle, &snake] {
+            assert!(
+                plan.spells()
+                    .iter()
+                    .take(2)
+                    .all(|c| c.owner() == Some(plan.form))
+            );
+        }
+        // Les tourelles de l'aigle sont sur ses ailes, hors du corps.
+        assert!(eagle.turrets.iter().all(|t| t.x > eagle.half_size.x * 0.7));
+    }
+
+    /// Un serpent prêt à se battre, sorti de son entrée.
+    fn snake() -> Boss {
+        let mut boss = Boss::new(plan_of(Form::Snake, true));
+        let mut out = Vec::new();
+        let mut rand = || 0.5;
+        while boss.entering {
+            boss.update(SCENE, Vec2::ZERO, 0.3, &mut rand, &mut out);
+        }
+        boss
+    }
+
+    #[test]
+    fn the_snake_coils_then_strikes_at_the_plane_and_comes_back() {
+        let mut boss = snake();
+        let mut out = Vec::new();
+        let mut rand = || 0.5;
+        let plane = Vec2::new(60.0, -250.0);
+        let mut coiled = None;
+        let mut nearest = f32::MAX;
+        for _ in 0..1200 {
+            boss.update(SCENE, plane, 0.3, &mut rand, &mut out);
+            if let Lunge::Coil { at, .. } = boss.lunge {
+                coiled = Some(at);
+            }
+            nearest = nearest.min(boss.pos.distance(plane));
+            if coiled.is_some() && matches!(boss.lunge, Lunge::Rest { .. }) {
+                break;
+            }
+        }
+        assert_eq!(coiled, Some(plane), "il vise l'avion");
+        assert!(nearest < 1.0, "il va jusqu'à lui : {nearest}");
+        assert!(boss.pos.y > HOME_Y - 60.0, "puis il revient à sa place");
+    }
+
+    #[test]
+    fn the_snake_keeps_still_during_a_spell_card() {
+        let mut boss = snake();
+        boss.damage(boss.hp);
+        boss.pause = 0;
+        assert!(boss.active_spell().is_some());
+        let mut out = Vec::new();
+        let mut rand = || 0.5;
+        for _ in 0..1200 {
+            boss.update(SCENE, Vec2::new(0.0, -250.0), 0.3, &mut rand, &mut out);
+            assert!(matches!(boss.lunge, Lunge::Rest { .. }));
+        }
+    }
+
+    #[test]
+    fn a_phase_won_mid_strike_sends_the_snake_home() {
+        let mut boss = snake();
+        boss.lunge = Lunge::Strike {
+            at: Vec2::new(0.0, -250.0),
+        };
+        boss.damage(boss.hp);
+        assert_eq!(boss.lunge, Lunge::Return);
+    }
+
+    #[test]
+    fn the_snake_body_follows_the_path_of_its_head() {
+        let mut boss = snake();
+        let mut out = Vec::new();
+        let mut rand = || 0.5;
+        for _ in 0..300 {
+            boss.update(SCENE, Vec2::new(0.0, -250.0), 0.3, &mut rand, &mut out);
+        }
+        let body = boss.body(16, 12.0);
+        assert_eq!(body.len(), 16);
+        // Des anneaux régulièrement espacés, le premier à `gap` de la tête.
+        assert!((body[0].distance(boss.pos) - 12.0).abs() < 0.5);
+        for pair in body.windows(2) {
+            assert!(pair[0].distance(pair[1]) <= 12.0 + 0.5);
+        }
+        // Sans chemin, la queue pend tout droit derrière la tête.
+        boss.trail.clear();
+        let body = boss.body(4, 10.0);
+        assert_eq!(body[3], boss.pos + Vec2::new(0.0, 40.0));
     }
 
     #[test]
@@ -818,7 +1106,7 @@ mod tests {
             boss.update(scene, Vec2::ZERO, 0.3, &mut rand, &mut out);
         }
         assert!((boss.pos.x - 60.0).abs() < 25.0);
-        assert!(!boss.plan.form.flies());
+        assert!(!boss.plan.form.rams());
     }
 
     #[test]

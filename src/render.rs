@@ -8,7 +8,7 @@ use bevy::prelude::*;
 
 use averse::bulletml::direction_vec;
 use averse::bulletml::{Shape, Tint};
-use averse::sim::boss::{Boss, Form};
+use averse::sim::boss::{Boss, Form, Lunge};
 use averse::sim::enemy::{Enemy, Size, Unit};
 use averse::sim::player::{BOMB_FRAMES, GRAZE, HITBOX, ShotKind};
 use averse::sim::{
@@ -503,11 +503,19 @@ fn draw_monster_eyes(gizmos: &mut Gizmos, boss: &Boss, t: f32) {
             })
             .collect(),
         Form::Dragon => vec![Vec2::new(-0.14, -0.8), Vec2::new(0.14, -0.8)],
+        Form::Eagle => vec![Vec2::new(-0.1, -0.65), Vec2::new(0.1, -0.65)],
+        Form::Snake => vec![Vec2::new(-0.2, -0.7), Vec2::new(0.2, -0.7)],
         Form::Saucer | Form::Ship | Form::Train => return,
+    };
+    // Le serpent qui se ramasse tremble, et ses yeux flamboient.
+    let (c, eye) = match boss.lunge {
+        Lunge::Coil { .. } => (c + boss.coil_shake(), glow(Color::srgb(1.0, 0.3, 0.2), 6.0)),
+        _ => (c, eye),
     };
     for e in eyes {
         gizmos.circle_2d(c + e * h, 1.6, eye).resolution(6);
     }
+    draw_lunge_warning(gizmos, boss, t);
     if boss.plan.form == Form::Dragon {
         let mouth = c + Vec2::new(0.0, -1.3 * h.y);
         let flicker = 0.6 + 0.4 * (t * 0.3).sin();
@@ -519,6 +527,20 @@ fn draw_monster_eyes(gizmos: &mut Gizmos, boss: &Boss, t: f32) {
             )
             .resolution(10);
     }
+}
+
+/// Avant de foncer, le serpent montre où il va : un trait rouge qui
+/// clignote de sa tête au point visé, et un cercle qui se resserre dessus.
+fn draw_lunge_warning(gizmos: &mut Gizmos, boss: &Boss, t: f32) {
+    let Lunge::Coil { at, left } = boss.lunge else {
+        return;
+    };
+    let blink = 0.5 + 0.5 * (t * 0.5).sin();
+    let red = glow(Color::srgb(1.0, 0.25, 0.2), 2.0);
+    gizmos.line_2d(boss.pos, at, red.with_alpha(0.25 + 0.35 * blink));
+    gizmos
+        .circle_2d(at, 10.0 + left as f32 * 0.6, red.with_alpha(0.6))
+        .resolution(24);
 }
 
 /// Le liseré et le cœur lumineux de la soucoupe.

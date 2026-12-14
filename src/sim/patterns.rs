@@ -13,6 +13,8 @@ pub enum Pattern {
     MoveZigzag,
     SmallAimed,
     SmallTrio,
+    SmallHeavy,
+    SmallTwin,
     MiddleRing,
     MiddleStream,
     LargeSpiral,
@@ -32,9 +34,15 @@ pub enum Pattern {
     BossLattice,
     BossLaserFan,
     BossLaserSweep,
+    BossHelix,
+    BossShotgun,
+    BossPinwheel,
+    BossRings,
     BossBubbles,
     BossWeb,
     BossFlame,
+    BossFeathers,
+    BossVenom,
     TurretBurst,
     TurretSpread,
     BoatBroadside,
@@ -56,16 +64,25 @@ pub enum Pattern {
     SpellCascade,
     SpellFireworks,
     SpellBoomerangs,
+    SpellTalons,
+    SpellGaze,
+    SpellCoils,
+    SpellFangs,
+    SpellSnowflakes,
+    SpellClock,
+    SpellMeteors,
 }
 
 impl Pattern {
-    pub const ALL: [Pattern; 49] = [
+    pub const ALL: [Pattern; 64] = [
         Pattern::MoveDive,
         Pattern::MoveSwoop,
         Pattern::MoveHover,
         Pattern::MoveZigzag,
         Pattern::SmallAimed,
         Pattern::SmallTrio,
+        Pattern::SmallHeavy,
+        Pattern::SmallTwin,
         Pattern::MiddleRing,
         Pattern::MiddleStream,
         Pattern::LargeSpiral,
@@ -85,9 +102,15 @@ impl Pattern {
         Pattern::BossLattice,
         Pattern::BossLaserFan,
         Pattern::BossLaserSweep,
+        Pattern::BossHelix,
+        Pattern::BossShotgun,
+        Pattern::BossPinwheel,
+        Pattern::BossRings,
         Pattern::BossBubbles,
         Pattern::BossWeb,
         Pattern::BossFlame,
+        Pattern::BossFeathers,
+        Pattern::BossVenom,
         Pattern::TurretBurst,
         Pattern::TurretSpread,
         Pattern::BoatBroadside,
@@ -109,12 +132,19 @@ impl Pattern {
         Pattern::SpellCascade,
         Pattern::SpellFireworks,
         Pattern::SpellBoomerangs,
+        Pattern::SpellTalons,
+        Pattern::SpellGaze,
+        Pattern::SpellCoils,
+        Pattern::SpellFangs,
+        Pattern::SpellSnowflakes,
+        Pattern::SpellClock,
+        Pattern::SpellMeteors,
     ];
 
     /// Les attaques que peut recevoir une tourelle de boss. Les attaques
-    /// signatures des monstres (bulles, toile, souffle) n'en font pas
-    /// partie : elles leur sont réservées.
-    pub const BOSS: [Pattern; 16] = [
+    /// signatures des monstres (bulles, toile, souffle, plumes, venin) n'en
+    /// font pas partie : elles leur sont réservées.
+    pub const BOSS: [Pattern; 20] = [
         Pattern::BossFan,
         Pattern::BossRose,
         Pattern::BossRain,
@@ -131,6 +161,10 @@ impl Pattern {
         Pattern::BossLattice,
         Pattern::BossLaserFan,
         Pattern::BossLaserSweep,
+        Pattern::BossHelix,
+        Pattern::BossShotgun,
+        Pattern::BossPinwheel,
+        Pattern::BossRings,
     ];
 
     /// Les attaques à lasers : une seule par phase de boss, sans quoi les
@@ -211,6 +245,21 @@ impl Pattern {
             Pattern::SpellCascade => include_str!("../../patterns/spell_cascade.xml"),
             Pattern::SpellFireworks => include_str!("../../patterns/spell_fireworks.xml"),
             Pattern::SpellBoomerangs => include_str!("../../patterns/spell_boomerangs.xml"),
+            Pattern::SmallHeavy => include_str!("../../patterns/small_heavy.xml"),
+            Pattern::SmallTwin => include_str!("../../patterns/small_twin.xml"),
+            Pattern::BossHelix => include_str!("../../patterns/boss_helix.xml"),
+            Pattern::BossShotgun => include_str!("../../patterns/boss_shotgun.xml"),
+            Pattern::BossPinwheel => include_str!("../../patterns/boss_pinwheel.xml"),
+            Pattern::BossRings => include_str!("../../patterns/boss_rings.xml"),
+            Pattern::BossFeathers => include_str!("../../patterns/boss_feathers.xml"),
+            Pattern::BossVenom => include_str!("../../patterns/boss_venom.xml"),
+            Pattern::SpellTalons => include_str!("../../patterns/spell_talons.xml"),
+            Pattern::SpellGaze => include_str!("../../patterns/spell_gaze.xml"),
+            Pattern::SpellCoils => include_str!("../../patterns/spell_coils.xml"),
+            Pattern::SpellFangs => include_str!("../../patterns/spell_fangs.xml"),
+            Pattern::SpellSnowflakes => include_str!("../../patterns/spell_snowflakes.xml"),
+            Pattern::SpellClock => include_str!("../../patterns/spell_clock.xml"),
+            Pattern::SpellMeteors => include_str!("../../patterns/spell_meteors.xml"),
         }
     }
 
