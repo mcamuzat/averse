@@ -383,6 +383,14 @@ dependencies = [
  "js-sys",
  "libc",
  "roxmltree",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "averse-synth"
+version = "0.1.0"
+dependencies = [
+ "averse",
 ]
 
 [[package]]

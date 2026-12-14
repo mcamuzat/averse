@@ -23,6 +23,49 @@
   })(last);
   document.getElementById('averse').focus();
 
+  // Le son. Le jeu appelle averseAudio.send(op, a, b, c, d) (voir
+  // src/sound_web.rs) ; le synthé tourne dans le fil audio (synth.js). Les
+  // navigateurs n'autorisent le son qu'après un geste du joueur : jusque-là,
+  // on garde le dernier morceau et le dernier volume, et les bruitages,
+  // périmés, sont oubliés.
+  const PLAY = 0, CUE = 1, VOLUME = 2;
+  let node = null, ctx = null, starting = false;
+  const kept = new Map();
+  window.averseAudio = {
+    send(op, a, b, c, d) {
+      if (node) node.port.postMessage([op, a, b, c, d]);
+      else if (op !== PLAY) kept.set(op, [op, a, b, c, d]);
+    },
+  };
+  async function startAudio() {
+    if (starting) { if (ctx && ctx.state !== 'running') ctx.resume(); return; }
+    starting = true;
+    try {
+      ctx = new AudioContext({ latencyHint: 'interactive' });
+      const [wasm] = await Promise.all([
+        fetch('./pkg/synth.wasm').then((r) => r.arrayBuffer()),
+        ctx.audioWorklet.addModule('./synth.js'),
+      ]);
+      const synth = new AudioWorkletNode(ctx, 'averse-synth', {
+        numberOfInputs: 0,
+        outputChannelCount: [2],
+        processorOptions: { wasm },
+      });
+      synth.connect(ctx.destination);
+      for (const order of [kept.get(CUE), kept.get(VOLUME)]) {
+        if (order) synth.port.postMessage(order);
+      }
+      node = synth;
+      if (ctx.state !== 'running') await ctx.resume();
+    } catch (e) {
+      console.warn('pas de son :', e);
+    }
+  }
+  // En phase de capture : le canvas du jeu reçoit les touches avant nous.
+  for (const type of ['keydown', 'pointerdown']) {
+    window.addEventListener(type, startAudio, { capture: true });
+  }
+
   import init from './pkg/averse.js';
   // Bevy rend la main au navigateur en levant une exception : ce n'est
   // pas une erreur.

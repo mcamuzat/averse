@@ -2,6 +2,7 @@
 //! audio. `Synth` produit des échantillons stéréo ; c'est au programme de
 //! les envoyer à la carte son.
 
+pub mod code;
 pub mod music;
 pub mod sfx;
 pub mod voice;

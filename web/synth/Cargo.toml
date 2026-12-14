@@ -1,0 +1,15 @@
+[package]
+name = "averse-synth"
+version = "0.1.0"
+edition = "2024"
+description = "Le synthé d'Averse pour le fil audio du navigateur (AudioWorklet)."
+license = "MIT"
+publish = false
+
+# Un module wasm sans wasm-bindgen : le fil audio n'a ni `TextDecoder` ni
+# `fetch`, il ne sait qu'instancier un module et appeler ses fonctions.
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+averse = { path = "../.." }
