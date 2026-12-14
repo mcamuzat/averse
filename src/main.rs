@@ -280,6 +280,13 @@ fn setup(
     ));
 }
 
+/// Dernière ligne de l'aide : on ne quitte pas un jeu dans le navigateur.
+const QUIT: &str = if cfg!(target_arch = "wasm32") {
+    ""
+} else {
+    "\nÉchap : quitter"
+};
+
 /// Tir : Z (QWERTY), W (AZERTY) ou Espace. Bombe : X. Lent : Maj.
 const FIRE_KEYS: [KeyCode; 3] = [KeyCode::KeyZ, KeyCode::KeyW, KeyCode::Space];
 const FOCUS_KEYS: [KeyCode; 2] = [KeyCode::ShiftLeft, KeyCode::ShiftRight];
@@ -289,7 +296,8 @@ fn latch_input(
     mut latch: ResMut<Latch>,
     mut exit: MessageWriter<AppExit>,
 ) {
-    if keys.just_pressed(KeyCode::Escape) {
+    // Pas dans le navigateur : arrêter le jeu y laisserait une page figée.
+    if cfg!(not(target_arch = "wasm32")) && keys.just_pressed(KeyCode::Escape) {
         exit.write(AppExit::Success);
     }
     latch.bomb |= keys.just_pressed(KeyCode::KeyX);
@@ -629,7 +637,7 @@ fn update_text(
             Ship::Butterfly => "resserre l'escorte",
             Ship::Lantern => "éclaire plus loin",
         };
-        s.push_str(&format!("\n\n\nFlèches : bouger\nZ / W / Espace : tirer\nMaj : lent, montre le\n  point touchable et\n  {focus}\nX : bombe\nP : pause   M : musique\nF11 : plein écran\nÉchap : quitter"));
+        s.push_str(&format!("\n\n\nFlèches : bouger\nZ / W / Espace : tirer\nMaj : lent, montre le\n  point touchable et\n  {focus}\nX : bombe\nP : pause   M : musique\nF11 : plein écran{QUIT}"));
         text.0 = s;
     }
     if let Ok(mut text) = center.single_mut() {

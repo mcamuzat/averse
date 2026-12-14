@@ -1,5 +1,5 @@
 #!/bin/sh
-# Construit la version web (muette) dans web/pkg, puis :
+# Construit la version web dans web/pkg, puis :
 #   python3 -m http.server -d web 8080   et ouvrir http://localhost:8080
 set -e
 cd "$(dirname "$0")/.."

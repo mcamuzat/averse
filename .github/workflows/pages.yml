@@ -1,5 +1,5 @@
-# Construit la version web (muette) et la publie sur GitHub Pages à chaque
-# poussée sur master. Prérequis, une fois : Settings → Pages → Source :
+# Construit la version web et la publie sur GitHub Pages (et sur itch.io si
+# configuré, voir plus bas) à chaque poussée sur master. Prérequis, une fois : Settings → Pages → Source :
 # « GitHub Actions ».
 name: Pages
 
@@ -21,6 +21,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
     steps:
       - uses: actions/checkout@v6
 
@@ -51,6 +53,21 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: web
+
+      # itch.io, si le dépôt en a les réglages : le secret BUTLER_API_KEY
+      # (clé d'API itch.io) et la variable ITCH_GAME (« compte/jeu »).
+      - name: Paquet itch.io
+        run: ./web/package.sh
+
+      - name: Publication sur itch.io
+        if: ${{ env.BUTLER_API_KEY != '' && vars.ITCH_GAME != '' }}
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          curl -sSfL -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q butler.zip -d butler && chmod +x butler/butler
+          ./butler/butler push target/itch "${{ vars.ITCH_GAME }}:html5" \
+              --userversion "$(git rev-parse --short HEAD)"
 
   deploy:
     needs: build

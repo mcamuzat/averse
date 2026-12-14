@@ -54,7 +54,7 @@ opt-level = 2
 [profile.dev]
 opt-level = 1
 
-# Construction web : voir `web/build.sh`.
+# Construction web : voir `web/build.sh` (et `web/package.sh` pour itch.io).
 [profile.web]
 inherits = "release"
 opt-level = 3
