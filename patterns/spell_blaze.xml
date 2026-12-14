@@ -1,0 +1,35 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Signe du dragon : Souffle ardent. Un jet de feu balaie l'écran d'un bord
+     à l'autre ; au bout de chaque balayage, une grosse braise éclate en
+     couronne. Rester sous le dragon, c'est attendre la braise. -->
+<action label="top">
+  <repeat><times>9999</times><action>
+    <actionRef label="sweep"><param>4</param></actionRef>
+    <fire><direction type="aim">0</direction><bulletRef label="ember"/></fire>
+    <wait>30</wait>
+    <actionRef label="sweep"><param>-4</param></actionRef>
+    <fire><direction type="aim">0</direction><bulletRef label="ember"/></fire>
+    <wait>30</wait>
+  </action></repeat>
+</action>
+<action label="sweep">
+  <fire><direction type="aim">-15*$1</direction><speed>1.8+$rank*0.6</speed><bullet color="orange"/></fire>
+  <repeat><times>30</times><action>
+    <wait>3-$rank</wait>
+    <fire><direction type="sequence">$1</direction><speed>1.5+$rand*0.8+$rank*0.6</speed><bullet color="orange"/></fire>
+  </action></repeat>
+</action>
+<bullet label="ember" shape="big" color="red">
+  <speed>1.4</speed>
+  <action>
+    <changeSpeed><speed>0.2</speed><term>45</term></changeSpeed>
+    <wait>45</wait>
+    <fire><direction type="aim">0</direction><speed>1.2+$rank*0.6</speed><bullet shape="rice" color="yellow"/></fire>
+    <repeat><times>11+$rank*6</times><action>
+      <fire><direction type="sequence">360/(12+$rank*6)</direction><speed type="sequence">0</speed><bullet shape="rice" color="yellow"/></fire>
+    </action></repeat>
+    <vanish/>
+  </action>
+</bullet>
+</bulletml>

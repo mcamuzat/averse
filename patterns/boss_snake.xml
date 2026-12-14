@@ -1,0 +1,24 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Serpents : quatre courants qui ondulent en descendant. -->
+<action label="top">
+  <repeat><times>9999</times><action>
+    <fire><direction type="absolute">150</direction><bulletRef label="wiggle"/></fire>
+    <repeat><times>3</times><action>
+      <fire><direction type="sequence">20</direction><bulletRef label="wiggle"/></fire>
+    </action></repeat>
+    <wait>9-$rank*4</wait>
+  </action></repeat>
+</action>
+<bullet label="wiggle" shape="rice">
+  <speed>1.3+$rank*0.6</speed>
+  <action>
+    <repeat><times>8</times><action>
+      <changeDirection><direction type="sequence">1.4</direction><term>25</term></changeDirection>
+      <wait>25</wait>
+      <changeDirection><direction type="sequence">-1.4</direction><term>25</term></changeDirection>
+      <wait>25</wait>
+    </action></repeat>
+  </action>
+</bullet>
+</bulletml>

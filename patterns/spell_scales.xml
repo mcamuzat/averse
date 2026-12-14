@@ -1,0 +1,24 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Signe du dragon : Pluie d'écailles. Les ailes lancent des écailles vers
+     le ciel ; elles retombent en pluie sur tout l'écran, de plus en plus
+     vite. Tous les deux battements, une flèche visée oblige à bouger. -->
+<action label="top">
+  <repeat><times>9999</times><action>
+    <repeat><times>10</times><action>
+      <fire><direction type="absolute">-50+$rand*100</direction><bulletRef label="scale"/></fire>
+      <wait>6-$rank*2</wait>
+    </action></repeat>
+    <fire><direction type="aim">0</direction><speed>2+$rank</speed><bullet shape="arrow" color="yellow"/></fire>
+  </action></repeat>
+</action>
+<bullet label="scale" shape="arrow" color="green">
+  <speed>2.4</speed>
+  <action>
+    <changeDirection><direction type="absolute">180</direction><term>60</term></changeDirection>
+    <changeSpeed><speed>0.6</speed><term>40</term></changeSpeed>
+    <wait>40</wait>
+    <changeSpeed><speed>1.4+$rank*0.6</speed><term>60</term></changeSpeed>
+  </action>
+</bullet>
+</bulletml>

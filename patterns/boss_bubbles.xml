@@ -1,0 +1,29 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Marée de bulles (crabe) : de grosses bulles lentes qui louvoient en
+     descendant, et des jets de grains en éventail visé. -->
+<action label="top">
+  <repeat><times>9999</times><action>
+    <repeat><times>5+$rank*3</times><action>
+      <fire><direction type="aim">-50+$rand*100</direction><bulletRef label="bubble"/></fire>
+      <wait>7</wait>
+    </action></repeat>
+    <fire><direction type="aim">-30</direction><speed>2+$rank</speed><bullet shape="rice"/></fire>
+    <repeat><times>6</times><action>
+      <fire><direction type="sequence">10</direction><speed type="sequence">0</speed><bullet shape="rice"/></fire>
+    </action></repeat>
+    <wait>80-$rank*25</wait>
+  </action></repeat>
+</action>
+<bullet label="bubble" shape="bubble">
+  <speed>0.5+$rand*0.5</speed>
+  <action>
+    <repeat><times>6</times><action>
+      <changeDirection><direction type="sequence">0.8</direction><term>30</term></changeDirection>
+      <wait>30</wait>
+      <changeDirection><direction type="sequence">-0.8</direction><term>30</term></changeDirection>
+      <wait>30</wait>
+    </action></repeat>
+  </action>
+</bullet>
+</bulletml>

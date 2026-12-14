@@ -1,0 +1,24 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Signe du pliage : Rose des vents. Quatre bras de grains tournent dans un
+     sens, s'arrêtent, puis repartent dans l'autre en boules : les pétales
+     s'ouvrent et se referment, et l'on glisse d'un pétale à l'autre. -->
+<action label="top">
+  <fire><direction type="aim">45</direction><speed>1.5+$rank*0.6</speed><bullet shape="rice" color="pink"/></fire>
+  <repeat><times>9999</times><action>
+    <actionRef label="turn"><param>8</param></actionRef>
+    <wait>20</wait>
+    <actionRef label="turn"><param>-8</param></actionRef>
+    <wait>20</wait>
+  </action></repeat>
+</action>
+<action label="turn">
+  <repeat><times>22</times><action>
+    <repeat><times>3</times><action>
+      <fire><direction type="sequence">90</direction><speed>1.5+$rank*0.6</speed><bullet shape="rice" color="pink"/></fire>
+    </action></repeat>
+    <wait>6-$rank*2</wait>
+    <fire><direction type="sequence">90+$1</direction><speed>1.5+$rank*0.6</speed><bullet shape="rice" color="pink"/></fire>
+  </action></repeat>
+</action>
+</bulletml>

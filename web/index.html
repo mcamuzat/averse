@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Averse</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  #averse { display: block; width: 100%; height: 100%; outline: none; }
+  #fps { position: fixed; left: 8px; bottom: 6px; color: #8f8; font: 13px monospace; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="averse" tabindex="0"></canvas>
+<div id="fps"></div>
+<script type="module">
+  // Images par seconde du navigateur, pour juger de la vitesse.
+  const fps = document.getElementById('fps');
+  let frames = 0, last = performance.now();
+  (function tick(now) {
+    frames++;
+    if (now - last >= 1000) { fps.textContent = `${frames} img/s`; frames = 0; last = now; }
+    requestAnimationFrame(tick);
+  })(last);
+  document.getElementById('averse').focus();
+
+  import init from './pkg/averse.js';
+  // Bevy rend la main au navigateur en levant une exception : ce n'est
+  // pas une erreur.
+  init().catch((e) => {
+    if (!String(e).includes('Using exceptions for control flow')) throw e;
+  });
+</script>
+</body>
+</html>

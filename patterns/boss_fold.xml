@@ -1,0 +1,22 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Pli : une couronne qui s'arrête net, puis se replie sur le joueur. -->
+<action label="top">
+  <repeat><times>9999</times><action>
+    <fire><direction type="absolute">$rand*360</direction><bulletRef label="crease"/></fire>
+    <repeat><times>11+$rank*8</times><action>
+      <fire><direction type="sequence">360/(12+$rank*8)</direction><bulletRef label="crease"/></fire>
+    </action></repeat>
+    <wait>110-$rank*40</wait>
+  </action></repeat>
+</action>
+<bullet label="crease">
+  <speed>2.2</speed>
+  <action>
+    <changeSpeed><speed>0</speed><term>30</term></changeSpeed>
+    <wait>45+$rand*15</wait>
+    <changeDirection><direction type="aim">0</direction><term>1</term></changeDirection>
+    <changeSpeed><speed>1.2+$rank*0.9</speed><term>40</term></changeSpeed>
+  </action>
+</bullet>
+</bulletml>

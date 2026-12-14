@@ -1,0 +1,27 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Signe de l'eau : Cascade. Des grains jetés sur les côtés s'arrêtent en
+     rang, puis tombent tout droit : un rideau de colonnes, décalé à chaque
+     vague. On se glisse entre deux filets d'eau. -->
+<action label="top">
+  <repeat><times>9999</times><action>
+    <actionRef label="side"><param>90</param></actionRef>
+    <actionRef label="side"><param>-90</param></actionRef>
+    <wait>45-$rank*12</wait>
+  </action></repeat>
+</action>
+<action label="side">
+  <fire><direction type="absolute">$1</direction><speed>0.6+$rand*1.4</speed><bulletRef label="drop"/></fire>
+  <repeat><times>5</times><action>
+    <fire><direction type="sequence">0</direction><speed type="sequence">1.6</speed><bulletRef label="drop"/></fire>
+  </action></repeat>
+</action>
+<bullet label="drop" shape="rice" color="cyan">
+  <action>
+    <changeSpeed><speed>0</speed><term>30</term></changeSpeed>
+    <wait>34</wait>
+    <changeDirection><direction type="absolute">180</direction><term>1</term></changeDirection>
+    <changeSpeed><speed>1+$rank*0.5</speed><term>30</term></changeSpeed>
+  </action>
+</bullet>
+</bulletml>

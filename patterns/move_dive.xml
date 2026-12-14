@@ -1,0 +1,12 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Descend tout droit, ralentit au milieu de l'écran, puis repart en accélérant. -->
+<action label="top">
+  <changeSpeed><speed>2.2</speed><term>1</term></changeSpeed>
+  <wait>40+$rand*30</wait>
+  <changeSpeed><speed>0.4</speed><term>30</term></changeSpeed>
+  <wait>60</wait>
+  <changeSpeed><speed>3</speed><term>60</term></changeSpeed>
+  <wait>400</wait>
+</action>
+</bulletml>

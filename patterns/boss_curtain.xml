@@ -1,0 +1,17 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Rideau : rangées lentes qui accélèrent, à passer par les trous. -->
+<action label="top">
+  <repeat><times>9999</times><action>
+    <fire><direction type="absolute">110+$rand*10</direction><bulletRef label="slow"/></fire>
+    <repeat><times>6+$rank*6</times><action>
+      <fire><direction type="sequence">140/(6+$rank*6)</direction><bulletRef label="slow"/></fire>
+    </action></repeat>
+    <wait>45-$rank*20</wait>
+  </action></repeat>
+</action>
+<bullet label="slow">
+  <speed>0.6</speed>
+  <action><changeSpeed><speed>1.4+$rank</speed><term>90</term></changeSpeed></action>
+</bullet>
+</bulletml>

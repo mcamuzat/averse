@@ -1,0 +1,23 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Signe du papier : Mille grues. Des boules s'envolent un peu partout et
+     s'arrêtent ; chacune se déplie alors en trois flèches visées. Elles
+     viennent de partout à la fois : il faut repérer d'où avant le pliage. -->
+<action label="top">
+  <repeat><times>9999</times><action>
+    <fire><direction type="absolute">$rand*360</direction><bulletRef label="crane"/></fire>
+    <wait>13-$rank*5</wait>
+  </action></repeat>
+</action>
+<bullet label="crane" shape="big" color="white">
+  <speed>1.6+$rand</speed>
+  <action>
+    <changeSpeed><speed>0</speed><term>50</term></changeSpeed>
+    <wait>60</wait>
+    <fire><direction type="aim">-9</direction><speed>1.3+$rank*0.7</speed><bullet shape="arrow" color="pink"/></fire>
+    <fire><direction type="aim">0</direction><speed>1.3+$rank*0.7</speed><bullet shape="arrow" color="pink"/></fire>
+    <fire><direction type="aim">9</direction><speed>1.3+$rank*0.7</speed><bullet shape="arrow" color="pink"/></fire>
+    <vanish/>
+  </action>
+</bullet>
+</bulletml>

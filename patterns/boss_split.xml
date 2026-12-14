@@ -1,0 +1,22 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Graines : des obus lents qui se fendent en éventail visé. -->
+<action label="top">
+  <repeat><times>9999</times><action>
+    <fire><direction type="aim">-50+$rand*100</direction><bulletRef label="seed"/></fire>
+    <wait>28-$rank*12</wait>
+  </action></repeat>
+</action>
+<bullet label="seed" shape="big">
+  <speed>1.6</speed>
+  <action>
+    <changeSpeed><speed>0.5</speed><term>40</term></changeSpeed>
+    <wait>40</wait>
+    <fire><direction type="aim">-24</direction><speed>1.3+$rank*0.8</speed><bullet/></fire>
+    <repeat><times>2+$rank*2</times><action>
+      <fire><direction type="sequence">48/(2+$rank*2)</direction><speed type="sequence">0</speed><bullet/></fire>
+    </action></repeat>
+    <vanish/>
+  </action>
+</bullet>
+</bulletml>

@@ -1,0 +1,20 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Pétales : couronnes dont chaque projectile tourne en vol. -->
+<action label="top">
+  <repeat><times>9999</times><action>
+    <fire><direction type="absolute">$rand*360</direction><bulletRef label="petal"><param>1.5</param></bulletRef></fire>
+    <repeat><times>9+$rank*9</times><action>
+      <fire><direction type="sequence">360/(10+$rank*9)</direction><bulletRef label="petal"><param>1.5</param></bulletRef></fire>
+    </action></repeat>
+    <wait>70-$rank*40</wait>
+  </action></repeat>
+</action>
+<bullet label="petal">
+  <speed>$1</speed>
+  <action>
+    <changeDirection><direction type="sequence">1.6</direction><term>60</term></changeDirection>
+    <changeSpeed><speed>$1+$rank*0.8</speed><term>60</term></changeSpeed>
+  </action>
+</bullet>
+</bulletml>

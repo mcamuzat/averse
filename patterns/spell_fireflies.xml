@@ -1,0 +1,30 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Signe de la nuit : Lucioles (dans le noir). Des bulles lentes errent
+     au hasard dans l'obscurité ; de temps en temps, trois grains visés.
+     Rien ne vient vite : on avance prudemment, à la lueur de l'avion. -->
+<action label="top1">
+  <repeat><times>9999</times><action>
+    <fire><direction type="absolute">$rand*360</direction><bulletRef label="firefly"/></fire>
+    <wait>9-$rank*3</wait>
+  </action></repeat>
+</action>
+<bullet label="firefly" shape="bubble" color="green">
+  <speed>0.6+$rand*0.5</speed>
+  <action>
+    <repeat><times>12</times><action>
+      <changeDirection><direction type="relative">-60+$rand*120</direction><term>40</term></changeDirection>
+      <wait>40</wait>
+    </action></repeat>
+  </action>
+</bullet>
+<action label="top2">
+  <wait>60</wait>
+  <repeat><times>9999</times><action>
+    <fire><direction type="aim">-10</direction><speed>1.2+$rank*0.4</speed><bullet shape="rice" color="white"/></fire>
+    <fire><direction type="aim">0</direction><speed>1.2+$rank*0.4</speed><bullet shape="rice" color="white"/></fire>
+    <fire><direction type="aim">10</direction><speed>1.2+$rank*0.4</speed><bullet shape="rice" color="white"/></fire>
+    <wait>100-$rank*30</wait>
+  </action></repeat>
+</action>
+</bulletml>

@@ -1,0 +1,24 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Signe du feu : Feu d'artifice. Des fusées montent, ralentissent et
+     éclatent en couronnes de boules qui retombent sur l'écran. Chaque
+     couronne a ses trous : on choisit le sien avant l'éclatement. -->
+<action label="top">
+  <repeat><times>9999</times><action>
+    <fire><direction type="absolute">-70+$rand*140</direction><bulletRef label="rocket"/></fire>
+    <wait>40-$rank*10</wait>
+  </action></repeat>
+</action>
+<bullet label="rocket" shape="big" color="random">
+  <speed>2.8</speed>
+  <action>
+    <changeSpeed><speed>0.2</speed><term>40</term></changeSpeed>
+    <wait>42</wait>
+    <fire><direction type="absolute">$rand*360</direction><speed>1+$rank*0.4</speed><bullet/></fire>
+    <repeat><times>13+$rank*5</times><action>
+      <fire><direction type="sequence">360/(14+$rank*5)</direction><speed type="sequence">0</speed><bullet/></fire>
+    </action></repeat>
+    <vanish/>
+  </action>
+</bullet>
+</bulletml>

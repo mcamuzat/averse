@@ -1,0 +1,26 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Toile (araignée) : huit fils de grains qui s'étirent en étoile, tournés
+     au hasard à chaque fois, puis un fil de soie : un laser visé. -->
+<action label="top">
+  <repeat><times>9999</times><action>
+    <actionRef label="web"><param>$rand*45</param></actionRef>
+    <wait>70-$rank*20</wait>
+    <fire><direction type="aim">0</direction><bulletRef label="silk"/></fire>
+    <wait>60</wait>
+  </action></repeat>
+</action>
+<action label="web">
+  <actionRef label="ring"><param>$1</param><param>0.8</param></actionRef>
+  <actionRef label="ring"><param>$1</param><param>1.15</param></actionRef>
+  <actionRef label="ring"><param>$1</param><param>1.5</param></actionRef>
+  <actionRef label="ring"><param>$1</param><param>1.85+$rank*0.5</param></actionRef>
+</action>
+<action label="ring">
+  <fire><direction type="absolute">$1</direction><speed>$2</speed><bullet shape="rice"/></fire>
+  <repeat><times>7</times><action>
+    <fire><direction type="sequence">45</direction><speed>$2</speed><bullet shape="rice"/></fire>
+  </action></repeat>
+</action>
+<bullet label="silk" shape="laser"><speed>0</speed></bullet>
+</bulletml>

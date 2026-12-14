@@ -1,0 +1,58 @@
+[package]
+name = "averse"
+version = "0.1.0"
+edition = "2024"
+description = "Manic shooter : vagues d'ennemis et boss générés, motifs de tir décrits en BulletML."
+license = "MIT"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "averse"
+path = "src/main.rs"
+
+[dependencies]
+# La simulation ne dépend que de glam (la même version que Bevy) et d'un
+# lecteur XML pour BulletML : elle reste testable sans fenêtre ni moteur.
+glam = "0.33.2"
+# Fonctionnalités choisies à la main : ni son (alsa) ni manettes (libudev),
+# qui exigent des paquets de développement système. Pas de Wayland natif non
+# plus (il faut pkg-config) : X11 suffit, y compris via XWayland.
+bevy = { version = "0.20.1", default-features = false, features = [
+    "default_app",
+    "std",
+    "bevy_winit",
+    "default_font",
+    "2d_bevy_render",
+    "ui_api",
+    "ui_bevy_render",
+] }
+roxmltree = "0.21.2"
+
+# Natif : fenêtre X11, plusieurs fils, et `libc` pour le tube audio.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+bevy = { version = "0.20.1", default-features = false, features = ["x11", "multi_threaded"] }
+libc = "0.2.191"
+
+# Web (version muette) : rendu WebGL2 dans un <canvas>, un seul fil, et
+# l'horloge du navigateur pour la graine.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+bevy = { version = "0.20.1", default-features = false, features = ["webgl2"] }
+js-sys = "0.3"
+
+# Bevy est très lent sans optimisation : on optimise les dépendances même
+# en debug, le code du jeu reste rapide à recompiler.
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.dev]
+opt-level = 1
+
+# Construction web : voir `web/build.sh`.
+[profile.web]
+inherits = "release"
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"

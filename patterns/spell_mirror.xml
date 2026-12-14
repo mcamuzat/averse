@@ -1,0 +1,22 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Signe du miroir : Kaléidoscope. Chaque flanc tire un éventail de grains
+     qui, à mi-course, pivotent d'un quart de tour ; en miroir, les deux
+     éventails se replient l'un vers l'autre en motifs symétriques. -->
+<action label="top">
+  <repeat><times>9999</times><action>
+    <fire><direction type="aim">-40</direction><bulletRef label="shard"/></fire>
+    <repeat><times>6+$rank*3</times><action>
+      <fire><direction type="sequence">80/(6+$rank*3)</direction><bulletRef label="shard"/></fire>
+    </action></repeat>
+    <wait>32-$rank*10</wait>
+  </action></repeat>
+</action>
+<bullet label="shard" shape="rice" color="purple">
+  <speed>1.8+$rank*0.5</speed>
+  <action>
+    <wait>35</wait>
+    <changeDirection><direction type="relative">90</direction><term>25</term></changeDirection>
+  </action>
+</bullet>
+</bulletml>

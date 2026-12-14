@@ -1,0 +1,29 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Signe de la lune : Croissants. De lents arcs de grosses boules, tirés
+     tantôt à gauche, tantôt à droite de l'avion, entre lesquels filent des
+     anneaux de grains rapides : le grand passage et le petit. -->
+<action label="top1">
+  <repeat><times>9999</times><action>
+    <actionRef label="crescent"><param>-24</param></actionRef>
+    <wait>40-$rank*10</wait>
+    <actionRef label="crescent"><param>24</param></actionRef>
+    <wait>40-$rank*10</wait>
+  </action></repeat>
+</action>
+<action label="crescent">
+  <fire><direction type="aim">$1-30</direction><speed>0.9+$rank*0.4</speed><bullet shape="big" color="yellow"/></fire>
+  <repeat><times>6</times><action>
+    <fire><direction type="sequence">10</direction><speed type="sequence">0.08</speed><bullet shape="big" color="yellow"/></fire>
+  </action></repeat>
+</action>
+<action label="top2">
+  <wait>20</wait>
+  <repeat><times>9999</times><action>
+    <repeat><times>16+$rank*8</times><action>
+      <fire><direction type="absolute">$rand*360</direction><speed>2.2+$rank*0.6</speed><bullet shape="rice" color="blue"/></fire>
+    </action></repeat>
+    <wait>70-$rank*20</wait>
+  </action></repeat>
+</action>
+</bulletml>

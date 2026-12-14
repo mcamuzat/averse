@@ -1,0 +1,10 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Entre vers le bas et décrit une large courbe vers le côté (miroir à gauche). -->
+<action label="top">
+  <changeSpeed><speed>2</speed><term>1</term></changeSpeed>
+  <wait>30</wait>
+  <changeDirection><direction type="sequence">-1.2</direction><term>110</term></changeDirection>
+  <wait>500</wait>
+</action>
+</bulletml>

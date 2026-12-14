@@ -1,0 +1,23 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Signe de la lune noire : Éclipse (dans le noir). Des anneaux de grosses
+     boules, lents et réguliers comme un battement, ouverts d'une brèche
+     visée sur l'avion ; entre deux, des grains épars. On ne les voit qu'au
+     dernier moment : on compte le rythme plutôt qu'on ne regarde. -->
+<action label="top1">
+  <repeat><times>9999</times><action>
+    <fire><direction type="aim">20</direction><speed>0.9+$rank*0.3</speed><bullet shape="big" color="yellow"/></fire>
+    <repeat><times>16</times><action>
+      <fire><direction type="sequence">20</direction><speed type="sequence">0</speed><bullet shape="big" color="yellow"/></fire>
+    </action></repeat>
+    <wait>90-$rank*20</wait>
+  </action></repeat>
+</action>
+<action label="top2">
+  <wait>45</wait>
+  <repeat><times>9999</times><action>
+    <fire><direction type="absolute">$rand*360</direction><speed>0.8+$rank*0.4</speed><bullet shape="rice" color="white"/></fire>
+    <wait>12-$rank*4</wait>
+  </action></repeat>
+</action>
+</bulletml>

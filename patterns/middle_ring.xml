@@ -1,0 +1,14 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Couronne de projectiles, légèrement décalée à chaque fois. -->
+<action label="top">
+  <wait>40</wait>
+  <repeat><times>99</times><action>
+    <fire><direction type="aim">$rand*20</direction><speed>1+$rank*0.8</speed><bullet/></fire>
+    <repeat><times>11+$rank*12</times><action>
+      <fire><direction type="sequence">360/(12+$rank*12)</direction><speed type="sequence">0</speed><bullet/></fire>
+    </action></repeat>
+    <wait>80-$rank*30</wait>
+  </action></repeat>
+</action>
+</bulletml>

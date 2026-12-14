@@ -1,0 +1,19 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Pluie : projectiles lancés vers le haut qui retombent en accélérant. -->
+<action label="top">
+  <repeat><times>9999</times><action>
+    <fire><direction type="absolute">-60+$rand*120</direction><bulletRef label="drop"/></fire>
+    <wait>10-$rank*7</wait>
+  </action></repeat>
+</action>
+<bullet label="drop" shape="rice">
+  <speed>1.6</speed>
+  <action>
+    <changeSpeed><speed>0</speed><term>40</term></changeSpeed>
+    <wait>40</wait>
+    <changeDirection><direction type="absolute">180</direction><term>1</term></changeDirection>
+    <changeSpeed><speed>1+$rank*1.4</speed><term>50</term></changeSpeed>
+  </action>
+</bullet>
+</bulletml>

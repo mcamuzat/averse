@@ -1,0 +1,20 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Éventail de rayons : quatre lasers visés, annoncés par un trait fin.
+     La ligne de visée reste libre : qui ne bouge pas passe entre eux. -->
+<action label="top">
+  <repeat><times>9999</times><action>
+    <fire><direction type="aim">-36</direction><bulletRef label="beam"/></fire>
+    <repeat><times>3</times><action>
+      <fire><direction type="sequence">24</direction><bulletRef label="beam"/></fire>
+    </action></repeat>
+    <wait>60</wait>
+    <repeat><times>5+$rank*3</times><action>
+      <fire><direction type="aim">-8+$rand*16</direction><speed>1.5+$rank*0.8</speed><bullet shape="rice"/></fire>
+      <wait>10</wait>
+    </action></repeat>
+    <wait>90-$rank*30</wait>
+  </action></repeat>
+</action>
+<bullet label="beam" shape="laser"><speed>0</speed></bullet>
+</bulletml>

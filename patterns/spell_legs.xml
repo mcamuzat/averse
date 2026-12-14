@@ -1,0 +1,16 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Signe de l'araignée : Huit pattes. Chaque flanc fait tourner quatre
+     jets de boules ; en miroir, les deux roues tournent en sens contraire
+     et leurs rayons se croisent en losanges, qu'on traverse un à un. -->
+<action label="top">
+  <fire><direction type="absolute">0</direction><speed>1.6+$rank*0.5</speed><bullet color="purple"/></fire>
+  <repeat><times>9999</times><action>
+    <repeat><times>3</times><action>
+      <fire><direction type="sequence">90</direction><speed type="sequence">0</speed><bullet color="purple"/></fire>
+    </action></repeat>
+    <wait>10-$rank*2</wait>
+    <fire><direction type="sequence">97</direction><speed type="sequence">0</speed><bullet color="purple"/></fire>
+  </action></repeat>
+</action>
+</bulletml>

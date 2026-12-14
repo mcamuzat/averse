@@ -1,0 +1,25 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Signe de l'araignée : Fils de soie. Un anneau de grains s'étend puis
+     se fige, comme une toile tendue ; d'un coup, chaque grain se tourne
+     vers l'avion et file. Bouger juste avant le départ défait la toile. -->
+<action label="top">
+  <repeat><times>9999</times><action>
+    <fire><direction type="aim">$rand*15</direction><bulletRef label="thread"/></fire>
+    <repeat><times>17+$rank*8</times><action>
+      <fire><direction type="sequence">360/(18+$rank*8)</direction><bulletRef label="thread"/></fire>
+    </action></repeat>
+    <wait>55-$rank*15</wait>
+  </action></repeat>
+</action>
+<bullet label="thread" shape="rice" color="white">
+  <speed>2.2</speed>
+  <action>
+    <changeSpeed><speed>0</speed><term>40</term></changeSpeed>
+    <wait>70</wait>
+    <changeDirection><direction type="aim">0</direction><term>1</term></changeDirection>
+    <wait>1</wait>
+    <changeSpeed><speed>1.6+$rank*0.8</speed><term>30</term></changeSpeed>
+  </action>
+</bullet>
+</bulletml>

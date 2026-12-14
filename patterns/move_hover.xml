@@ -1,0 +1,13 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Descend, s'arrête pour tirer un moment, puis remonte. -->
+<action label="top">
+  <changeSpeed><speed>1.6</speed><term>1</term></changeSpeed>
+  <wait>50+$rand*40</wait>
+  <changeSpeed><speed>0</speed><term>40</term></changeSpeed>
+  <wait>220</wait>
+  <changeDirection><direction type="absolute">0</direction><term>1</term></changeDirection>
+  <changeSpeed><speed>1.4</speed><term>80</term></changeSpeed>
+  <wait>500</wait>
+</action>
+</bulletml>

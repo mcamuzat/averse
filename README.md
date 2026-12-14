@@ -1,0 +1,176 @@
+# Averse
+
+Manic shooter vertical en Rust/Bevy, dans un monde de papier plié. Un
+avion de papier, des vagues d'ennemis,
+deux boss par niveau, et des projectiles par centaines : seul le point blanc
+au centre de l'avion est touchable.
+
+## Lancer
+
+```sh
+cargo run --release
+```
+
+Aucun paquet système n'est nécessaire : ni son, ni manette, ni Wayland natif
+(le jeu passe par X11, y compris via XWayland).
+
+## Commandes
+
+| Action      | Touches                                           |
+|-------------|---------------------------------------------------|
+| Bouger      | flèches                                           |
+| Tirer       | Z (QWERTY), W (AZERTY) ou Espace                  |
+| Mode lent   | Maj : tir concentré, point touchable, visée auto  |
+| Bombe       | X : efface les projectiles et protège un instant  |
+| Pause       | P                                                 |
+| Musique     | M (coupe ou remet la musique)                     |
+| Plein écran | F11 ou Alt+Entrée                                 |
+| Quitter     | Échap                                             |
+
+Sur l'écran titre, **← →** choisit la difficulté :
+
+| Difficulté | Vies | Projectiles          | `$rank` BulletML        |
+|------------|------|----------------------|-------------------------|
+| Facile     | 5    | 20 % plus lents      | 0,1 de moins (min. 0)   |
+| Normal     | 3    | vitesse normale      | celui du niveau         |
+| Difficile  | 3    | 15 % plus rapides    | 0,25 de plus (max. 1)   |
+
+**↑ ↓** choisit les niveaux : **aléatoires** (par défaut, chaque partie a
+les siens) ou **fixes** (le même numéro donne toujours le même niveau).
+
+**Visée automatique**, comme le mode « lock » de Parsec47 : en mode lent,
+l'avion verrouille jusqu'à quatre cibles devant lui (un viseur se resserre
+sur chacune) et, en tirant, leur envoie des lasers à tête chercheuse, en
+plus de son tir concentré.
+
+Trois bombes, rendues à chaque vie perdue. Frôler un projectile
+sans le toucher rapporte des points.
+
+**Continues.** La dernière vie perdue, « CONTINUER ? » compte de 9 à 0 :
+le tir repart à l'endroit même avec toutes ses vies, X passe au chiffre
+suivant. Comme dans Touhou, le score repart de zéro et son dernier chiffre
+compte les continues utilisés ; le record garde le score d'avant.
+
+**Plein écran.** L'écran de jeu s'agrandit autant que la fenêtre le
+permet, en gardant ses proportions, avec des bords noirs autour ; la scène
+est dessinée à la résolution de l'écran, les traits restent fins et nets.
+Les textes sont dans la police DejaVu Sans Mono (`assets/fonts`, licence
+Bitstream Vera), qui a les lettres accentuées.
+
+## Comment les niveaux sont faits
+
+**Le déroulement, à la Parsec47.** Un niveau compte dix sections d'environ
+dix secondes : une introduction, des vagues, un **boss intermédiaire à la
+section 4**, encore des vagues (dont une ruée d'ennemis moyens), puis le
+**grand boss à la section 9**. Chaque vague est un flot d'ennemis identiques
+(petits, moyens ou gros) qui partagent une trajectoire et un tir ; il y a de
+plus en plus d'ennemis lourds au fil du niveau.
+
+**En bas, sept décors.** Chaque niveau tire son décor de sa graine :
+**rivière** (sapins sur les rives), **forêt** traversée d'un chemin,
+**village** aux maisons de papier le long d'une route, **canyon** aux
+plateaux en terrasses, **banquise** où dérivent des plaques de glace,
+**plage** de sable (palmiers, parasols, vagues d'écume) au bord de la mer,
+et **château** aux remparts crénelés et aux tours pointues. Sur l'eau
+(rivière, banquise, plage), des **bateaux de papier** suivent le courant
+(petits bateaux à un canon, barges à canon de proue et de poupe) et des
+**tanks** longent les rives ; sur la route, ce sont des convois de tanks.
+Des **tourelles** sont plantées sur les rives. Tous tirent vers l'avion et
+leurs canons pivotent pour le suivre. Une fois dans le bas de l'écran,
+dépassés, ils se taisent : pas de tir dans le dos. On les survole sans
+risque : seuls les ennemis volants percutent l'avion.
+
+**Tout en papier.** L'avion du joueur est un avion de papier ; les petits
+ennemis sont des grues qui battent des ailes, les moyens des moulinets qui
+tournent, les gros des étoiles à huit branches ; des **hélicoptères**
+viennent se poster et tournent leur nez vers l'avion pour le viser ; le
+corps des boss est une rosace pliée. Seuls les projectiles, les explosions et les tourelles des
+boss brillent.
+
+**Les boss, à la rRootage.** Le plus souvent une soucoupe ; de temps en
+temps un **grand navire** qui remonte la rivière (on le survole) ; et
+parfois, pour le grand boss, un **train** : le décor s'arrête sur un pont,
+chaque phase est un wagon, la locomotive vient en dernier, et les wagons
+vaincus restent attelés, en épaves. Certains décors ont leur monstre en
+grand boss : sur la **plage**, un **crabe géant** qui marche de côté le
+long de l'eau, une tourelle au bout de chaque pince ; au **château**, un
+**dragon** qui vole en traînant son long corps, ou une **araignée géante**
+aux huit pattes articulées. Un corps qui grandit avec le niveau,
+des groupes de tourelles échelonnés de haut en bas et symétriques : la
+tourelle de gauche tire en miroir de celle de droite. Le grand boss a trois
+phases, chacune avec ses propres attaques ; une phase non vaincue à temps
+s'achève sans prime.
+
+**Une graine par niveau.** Tout le plan d'un niveau (vagues et boss) est
+tiré d'une graine. En mode fixe, elle ne dépend que du numéro : le niveau 3
+est toujours le même et s'apprend, comme dans rRootage. En mode aléatoire
+(par défaut), une graine tirée au début de la partie s'y mêle. Dans les deux
+cas, seuls de petits écarts dans les tirs (`$rand`) varient d'une fois à
+l'autre.
+
+**Le son, synthétisé.** Aucun fichier audio : un petit synthétiseur
+(`src/audio/`) fabrique musique et bruitages à la volée. Chaque niveau a son
+morceau, tiré de la même graine que le niveau (tempo, tonalité, grille
+d'accords, arpège, basse, mélodie) ; le boss a le sien, plus rapide, dans une
+gamme plus tendue. Les échantillons partent vers `pw-cat` (PipeWire) ou
+`aplay` (ALSA) par un tube : rien à installer pour compiler. Sans l'un ni
+l'autre, le jeu est muet.
+
+**Les explosions.** Étincelles, onde de choc lumineuse et tremblement de
+l'écran, proportionnés à ce qui explose ; un boss vaincu se disloque en une
+chaîne d'explosions.
+
+**La lumière.** La caméra a un halo (bloom) qui ne prend que les couleurs
+poussées au-delà de 1 : le liseré et le cœur du boss, ses tourelles, le
+centre des projectiles. Le décor reste net.
+
+**La difficulté** (`$rank` de BulletML) part de 0 au niveau 1 et monte de
+0,1 par niveau jusqu'au niveau 11 ; au-delà, les projectiles continuent d'accélérer. Les niveaux
+s'enchaînent sans fin.
+
+## BulletML
+
+Tous les tirs et toutes les trajectoires d'ennemis sont décrits en
+[BulletML](https://www.asahi-net.or.jp/~cs8k-cyu/bulletml/), le langage XML
+de motifs de tir créé par Kenta Cho (ABA Games), l'auteur de rRootage et de
+Parsec47. Ce dépôt en contient un interpréteur écrit de zéro (`src/bulletml/`)
+et sa propre bibliothèque de motifs (`patterns/`) ; aucun code ni motif de
+ces jeux n'est repris.
+
+La bibliothèque compte 31 motifs : 4 trajectoires, 16 attaques de boss
+(éventail, rosace, pluie, éclat, fouet, croix, rideau, tourbillon, pli qui
+se fige puis se replie sur le joueur, graines qui se fendent, aiguilles,
+serpents, ailes rabattues par la pesanteur, treillis, éventail de lasers,
+balayage de lasers), les attaques signatures des monstres (marée de bulles
+du crabe, toile de l'araignée, souffle du dragon), et les tirs des ennemis,
+tourelles et bateaux.
+
+**Formes de projectiles.** Une extension, que les autres interpréteurs
+ignorent : l'attribut `shape` d'un `<bullet>` choisit son allure et ce qui
+touche : `orb` (la boule, par défaut), `big` (grosse boule), `rice` (grain
+allongé dans le sens de sa course), `arrow` (flèche), `bubble` (grosse
+bulle) et `laser`. Un laser, comme dans Touhou, ne bouge pas : un trait fin
+l'annonce pendant un peu moins d'une seconde, puis le rayon s'allume sur
+toute sa longueur, dans sa direction, que des `<changeDirection>` peuvent
+faire tourner. Il ne blesse qu'allumé, sur une largeur plus étroite que
+celle qu'on voit. Une phase de boss n'a jamais plus d'une attaque à lasers.
+
+Pour ajouter un motif : écrire le fichier XML dans `patterns/`, l'ajouter à
+l'énumération `Pattern` (`src/sim/patterns.rs`), et éventuellement à la liste
+des attaques de boss (`Pattern::BOSS`). Le test `every_pattern_parses`
+vérifie qu'il se lit, `fire_patterns_fire_and_move_patterns_move` qu'il tire.
+
+## Architecture
+
+- `src/bulletml/` : l'interpréteur (lecture XML, expressions, exécution image
+  par image), testé seul.
+- `src/sim/` : la simulation, en Rust pur et déterministe : joueur, ennemis,
+  plan de niveau, boss générés, collisions, score (`cargo test`).
+- `src/sim/terrain.rs` : les sept décors et leurs rives, un bruit lisse tiré
+  de la graine du niveau ; le chenal est de l'eau ou une route.
+- `src/main.rs` et `src/render.rs` : la couche Bevy (fenêtre, clavier,
+  panneau d'informations, dessin aux gizmos).
+- `src/paper.rs` : tout ce qui est en papier plié (décors, bateaux, tanks,
+  hélicoptères, tourelles, monstres),
+  un maillage de facettes pleines reconstruit à chaque image, éclairé par
+  une lumière fixe, sous les traits lumineux des gizmos.

@@ -1,0 +1,14 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Tourelle : un éventail lent de cinq projectiles. -->
+<action label="top">
+  <wait>30+$rand*40</wait>
+  <repeat><times>99</times><action>
+    <fire><direction type="aim">-28</direction><speed>0.9+$rank*0.6</speed><bullet/></fire>
+    <repeat><times>4</times><action>
+      <fire><direction type="sequence">14</direction><speed type="sequence">0</speed><bullet/></fire>
+    </action></repeat>
+    <wait>170-$rank*60</wait>
+  </action></repeat>
+</action>
+</bulletml>

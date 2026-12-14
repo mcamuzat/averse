@@ -1,0 +1,19 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Signe du vent : Double tourbillon. Chaque flanc tire une spirale de
+     flèches qui s'incurvent en vol ; en miroir, les deux tourbillons
+     tournent en sens contraire et se rencontrent au milieu. -->
+<action label="top">
+  <fire><direction type="absolute">120</direction><bulletRef label="gust"/></fire>
+  <repeat><times>9999</times><action>
+    <wait>5-$rank*1.5</wait>
+    <fire><direction type="sequence">23</direction><bulletRef label="gust"/></fire>
+  </action></repeat>
+</action>
+<bullet label="gust" shape="arrow" color="cyan">
+  <speed>1.5+$rank*0.5</speed>
+  <action>
+    <changeDirection><direction type="relative">50</direction><term>90</term></changeDirection>
+  </action>
+</bullet>
+</bulletml>

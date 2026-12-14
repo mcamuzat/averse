@@ -1,0 +1,24 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Ailes : deux éventails jetés de côté, que la pesanteur rabat vers le bas. -->
+<action label="top">
+  <repeat><times>9999</times><action>
+    <fire><direction type="absolute">60</direction><bulletRef label="feather"/></fire>
+    <repeat><times>4+$rank*3</times><action>
+      <fire><direction type="sequence">12</direction><bulletRef label="feather"/></fire>
+    </action></repeat>
+    <fire><direction type="absolute">-60</direction><bulletRef label="feather"/></fire>
+    <repeat><times>4+$rank*3</times><action>
+      <fire><direction type="sequence">-12</direction><bulletRef label="feather"/></fire>
+    </action></repeat>
+    <wait>50-$rank*20</wait>
+  </action></repeat>
+</action>
+<bullet label="feather">
+  <speed>1.8+$rand*0.6</speed>
+  <action>
+    <accel><vertical type="absolute">1.2+$rank*0.6</vertical><term>100</term></accel>
+    <changeSpeed><speed>0.4</speed><term>60</term></changeSpeed>
+  </action>
+</bullet>
+</bulletml>

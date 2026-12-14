@@ -1,0 +1,12 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Double spirale continue. -->
+<action label="top">
+  <wait>30</wait>
+  <repeat><times>9999</times><action>
+    <fire><direction type="sequence">13+$rank*4</direction><speed>1.2+$rank*0.6</speed><bullet/></fire>
+    <fire><direction type="sequence">180</direction><speed>1.2+$rank*0.6</speed><bullet/></fire>
+    <wait>8-$rank*4</wait>
+  </action></repeat>
+</action>
+</bulletml>

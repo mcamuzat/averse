@@ -1,0 +1,23 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Tourbillon : deux couronnes dont les projectiles s'enroulent en sens contraires. -->
+<action label="top">
+  <repeat><times>9999</times><action>
+    <fire><direction type="absolute">$rand*360</direction><bulletRef label="curl"><param>1</param></bulletRef></fire>
+    <repeat><times>7+$rank*5</times><action>
+      <fire><direction type="sequence">360/(8+$rank*5)</direction><bulletRef label="curl"><param>1</param></bulletRef></fire>
+    </action></repeat>
+    <fire><direction type="sequence">180/(8+$rank*5)</direction><bulletRef label="curl"><param>-1</param></bulletRef></fire>
+    <repeat><times>7+$rank*5</times><action>
+      <fire><direction type="sequence">360/(8+$rank*5)</direction><bulletRef label="curl"><param>-1</param></bulletRef></fire>
+    </action></repeat>
+    <wait>60-$rank*25</wait>
+  </action></repeat>
+</action>
+<bullet label="curl">
+  <speed>1.1+$rank*0.4</speed>
+  <action>
+    <changeDirection><direction type="sequence">$1*1.3</direction><term>90</term></changeDirection>
+  </action>
+</bullet>
+</bulletml>

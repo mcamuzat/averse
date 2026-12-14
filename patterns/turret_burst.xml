@@ -1,0 +1,15 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Tourelle : une rafale de trois coups visés. -->
+<action label="top">
+  <wait>20+$rand*40</wait>
+  <repeat><times>99</times><action>
+    <fire><direction type="aim">0</direction><speed>1.4+$rank</speed><bullet/></fire>
+    <repeat><times>2</times><action>
+      <wait>6</wait>
+      <fire><direction type="aim">0</direction><speed>1.4+$rank</speed><bullet/></fire>
+    </action></repeat>
+    <wait>150-$rank*50</wait>
+  </action></repeat>
+</action>
+</bulletml>

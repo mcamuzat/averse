@@ -1,0 +1,37 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Signe du crabe : Marée montante. Des vagues de grains en arc, ouvertes
+     sur l'avion : on reste dans le creux. Mais des bulles lâchées sur les
+     côtés retombent dans ce creux, et il faut en sortir au bon moment. -->
+<action label="top1">
+  <repeat><times>9999</times><action>
+    <actionRef label="wave"><param>1.3+$rank*0.6</param></actionRef>
+    <wait>38-$rank*10</wait>
+  </action></repeat>
+</action>
+<action label="wave">
+  <fire><direction type="aim">17</direction><speed>$1</speed><bullet shape="rice" color="cyan"/></fire>
+  <repeat><times>9</times><action>
+    <fire><direction type="sequence">9</direction><speed type="sequence">0</speed><bullet shape="rice" color="cyan"/></fire>
+  </action></repeat>
+  <fire><direction type="aim">-17</direction><speed>$1</speed><bullet shape="rice" color="cyan"/></fire>
+  <repeat><times>9</times><action>
+    <fire><direction type="sequence">-9</direction><speed type="sequence">0</speed><bullet shape="rice" color="cyan"/></fire>
+  </action></repeat>
+</action>
+<action label="top2">
+  <wait>60</wait>
+  <repeat><times>9999</times><action>
+    <fire><direction type="absolute">105+$rand*40</direction><bulletRef label="foam"/></fire>
+    <fire><direction type="absolute">-105-$rand*40</direction><bulletRef label="foam"/></fire>
+    <wait>50-$rank*15</wait>
+  </action></repeat>
+</action>
+<bullet label="foam" shape="bubble" color="white">
+  <speed>1.6</speed>
+  <action>
+    <changeDirection><direction type="absolute">180</direction><term>70</term></changeDirection>
+    <changeSpeed><speed>0.7+$rank*0.3</speed><term>70</term></changeSpeed>
+  </action>
+</bullet>
+</bulletml>
