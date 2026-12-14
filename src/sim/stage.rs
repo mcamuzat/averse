@@ -16,7 +16,6 @@ use super::boss::BossPlan;
 use super::enemy::{Hull, Size, Unit};
 use super::patterns::Pattern;
 use super::rng::Rng;
-use super::ship::Ship;
 use super::terrain::{Biome, Channel, Side, Terrain};
 
 pub const SECTIONS: usize = 10;
@@ -102,14 +101,14 @@ pub struct StagePlan {
 }
 
 /// La graine d'un niveau : son numéro, mêlé à la graine de la partie
-/// (0 en mode fixe) et au vaisseau, qui a ses propres niveaux.
-pub fn stage_seed(number: u32, run: u64, ship: Ship) -> u64 {
-    (u64::from(number) * 10_007 + 4_391) ^ run.wrapping_mul(0x9e37_79b9_7f4a_7c15) ^ ship.salt()
+/// (0 en mode fixe).
+pub fn stage_seed(number: u32, run: u64) -> u64 {
+    (u64::from(number) * 10_007 + 4_391) ^ run.wrapping_mul(0x9e37_79b9_7f4a_7c15)
 }
 
 impl StagePlan {
-    pub fn generate(number: u32, run: u64, ship: Ship) -> Self {
-        let mut rng = Rng::new(stage_seed(number, run, ship));
+    pub fn generate(number: u32, run: u64) -> Self {
+        let mut rng = Rng::new(stage_seed(number, run));
         let biome = pick(&mut rng, &Biome::ALL);
         let terrain = Terrain::new(rng.next_u64(), biome);
         // Le niveau 1 part de zéro ; le rang 1 est atteint au niveau 11.
@@ -123,7 +122,7 @@ impl StagePlan {
                 0 => Section::Intro,
                 MID_BOSS_SECTION => Section::MidBoss,
                 BOSS_SECTION => Section::Boss,
-                s => Section::Waves(waves(&mut rng, biome, s, s == rush, ship)),
+                s => Section::Waves(waves(&mut rng, biome, s, s == rush)),
             })
             .collect();
         let mid_boss = BossPlan::generate(&mut rng, number, false, biome, &[]);
@@ -147,7 +146,7 @@ fn pick<T: Copy>(rng: &mut Rng, items: &[T]) -> T {
 
 /// Les apparitions d'une section : de plus en plus d'ennemis lourds au fil
 /// du niveau, en l'air comme en bas. La ruée n'a que des ennemis moyens.
-fn waves(rng: &mut Rng, biome: Biome, section: usize, rush: bool, ship: Ship) -> Vec<Appearance> {
+fn waves(rng: &mut Rng, biome: Biome, section: usize, rush: bool) -> Vec<Appearance> {
     // Une section paire sur deux, à partir de la troisième, un hélicoptère
     // prend la place d'un groupe de petits volants.
     let helicopter = !rush && section >= 3 && section.is_multiple_of(2);
@@ -163,7 +162,7 @@ fn waves(rng: &mut Rng, biome: Biome, section: usize, rush: bool, ship: Ship) ->
     let air = std::iter::repeat_n(Size::Small, small)
         .chain(std::iter::repeat_n(Size::Middle, middle))
         .chain(std::iter::repeat_n(Size::Large, large));
-    let mut out: Vec<Appearance> = air.map(|size| flyer(rng, size, ship)).collect();
+    let mut out: Vec<Appearance> = air.map(|size| flyer(rng, size)).collect();
     if rush {
         return out;
     }
@@ -259,8 +258,8 @@ fn side(rng: &mut Rng, biome: Biome) -> Side {
     }
 }
 
-/// Un groupe de volants ; le papillon en croise de plus nombreux.
-fn flyer(rng: &mut Rng, size: Size, ship: Ship) -> Appearance {
+/// Un groupe de volants.
+fn flyer(rng: &mut Rng, size: Size) -> Appearance {
     let movement = pick(rng, size.moves());
     let gun = pick(rng, size.guns());
     let x = rng.range(-1.0, 1.0) * (HALF_W - 50.0);
@@ -276,10 +275,6 @@ fn flyer(rng: &mut Rng, size: Size, ship: Ship) -> Appearance {
             200 + (rng.unit() * 120.0) as u32,
         ),
         Size::Large => (1, 0, 400),
-    };
-    let count = match size {
-        Size::Small | Size::Middle => count + ship.crowd(),
-        Size::Large => count,
     };
     Appearance {
         spawn: Spawn::Flyer { size, movement, x },
@@ -338,35 +333,20 @@ mod tests {
 
     #[test]
     fn the_same_stage_is_always_the_same() {
-        assert_eq!(
-            StagePlan::generate(3, 0, Ship::Plane),
-            StagePlan::generate(3, 0, Ship::Plane)
-        );
-        assert_ne!(
-            StagePlan::generate(3, 0, Ship::Plane),
-            StagePlan::generate(4, 0, Ship::Plane)
-        );
+        assert_eq!(StagePlan::generate(3, 0), StagePlan::generate(3, 0));
+        assert_ne!(StagePlan::generate(3, 0), StagePlan::generate(4, 0));
     }
 
     #[test]
     fn each_run_seed_gives_other_stages() {
-        assert_eq!(
-            StagePlan::generate(2, 77, Ship::Plane),
-            StagePlan::generate(2, 77, Ship::Plane)
-        );
-        assert_ne!(
-            StagePlan::generate(2, 77, Ship::Plane),
-            StagePlan::generate(2, 78, Ship::Plane)
-        );
-        assert_ne!(
-            StagePlan::generate(2, 77, Ship::Plane),
-            StagePlan::generate(2, 0, Ship::Plane)
-        );
+        assert_eq!(StagePlan::generate(2, 77), StagePlan::generate(2, 77));
+        assert_ne!(StagePlan::generate(2, 77), StagePlan::generate(2, 78));
+        assert_ne!(StagePlan::generate(2, 77), StagePlan::generate(2, 0));
     }
 
     #[test]
     fn a_stage_follows_the_parsec_structure() {
-        let plan = StagePlan::generate(1, 0, Ship::Plane);
+        let plan = StagePlan::generate(1, 0);
         assert_eq!(plan.sections.len(), SECTIONS);
         assert_eq!(plan.sections[0], Section::Intro);
         assert_eq!(plan.sections[MID_BOSS_SECTION], Section::MidBoss);
@@ -397,7 +377,7 @@ mod tests {
     /// Un plan de niveau dans le décor donné.
     fn plan_in(biome: Biome) -> StagePlan {
         (1..500)
-            .map(|run| StagePlan::generate(3, run, Ship::Plane))
+            .map(|run| StagePlan::generate(3, run))
             .find(|p| p.terrain.biome == biome)
             .expect("tous les décors finissent par sortir")
     }
@@ -434,47 +414,11 @@ mod tests {
     }
 
     #[test]
-    fn each_ship_crosses_its_own_stages_and_the_butterfly_meets_crowds() {
-        let plane = StagePlan::generate(3, 0, Ship::Plane);
-        let butterfly = StagePlan::generate(3, 0, Ship::Butterfly);
-        assert_ne!(plane, butterfly);
-        assert_eq!(butterfly, StagePlan::generate(3, 0, Ship::Butterfly));
-        let smallest_group = |plan: &StagePlan| {
-            plan.sections
-                .iter()
-                .filter_map(|s| match s {
-                    Section::Waves(w) => Some(w),
-                    _ => None,
-                })
-                .flatten()
-                .filter(|a| {
-                    matches!(
-                        a.spawn,
-                        Spawn::Flyer {
-                            size: Size::Small,
-                            ..
-                        }
-                    )
-                })
-                .map(|a| a.count)
-                .min()
-                .unwrap()
-        };
-        assert!(smallest_group(&butterfly) >= 5);
-        assert!(smallest_group(&plane) < 5);
-    }
-
-    #[test]
     fn difficulty_rises_then_keeps_speeding_up() {
-        let ranks: Vec<f32> = (1..=12)
-            .map(|n| StagePlan::generate(n, 0, Ship::Plane).rank)
-            .collect();
+        let ranks: Vec<f32> = (1..=12).map(|n| StagePlan::generate(n, 0).rank).collect();
         assert!(ranks.windows(2).all(|w| w[1] >= w[0]));
         assert_eq!(ranks[0], 0.0);
         assert_eq!(ranks[11], 1.0);
-        assert!(
-            StagePlan::generate(14, 0, Ship::Plane).speed_boost
-                > StagePlan::generate(10, 0, Ship::Plane).speed_boost
-        );
+        assert!(StagePlan::generate(14, 0).speed_boost > StagePlan::generate(10, 0).speed_boost);
     }
 }

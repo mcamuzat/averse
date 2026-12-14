@@ -13,7 +13,7 @@ use averse::sim::enemy::{Enemy, Size, Unit};
 use averse::sim::player::{BOMB_FRAMES, GRAZE, HITBOX, ShotKind};
 use averse::sim::{
     BULLET_RADIUS, Blast, Bullet, Game, HALF_H, HALF_W, LASER_HALF_WIDTH, LASER_LENGTH, LaserPhase,
-    Mode, Ship, Source,
+    Mode, Source,
 };
 
 pub const BACKGROUND: Color = Color::srgb(0.02, 0.02, 0.05);
@@ -117,15 +117,6 @@ pub fn draw_scene(gizmos: &mut Gizmos, game: &Game) {
             // Laser chercheur : un trait lumineux qui laisse une traîne.
             ShotKind::Laser => gizmos.line_2d(s.pos, s.pos - s.vel * 2.2, glow(LOCK, 2.2)),
             ShotKind::Bullet => gizmos.line_2d(s.pos, s.pos - s.vel * 0.8, SHOT.with_alpha(0.7)),
-            // La flamme jaunit puis rougit et pâlit en s'éteignant.
-            ShotKind::Flame => {
-                let k = (s.life as f32 / 16.0).min(1.0);
-                let color = Color::srgb(1.0, 0.35 + 0.5 * k, 0.1 + 0.2 * k);
-                let r = 1.5 + 2.5 * (1.0 - k);
-                gizmos
-                    .circle_2d(s.pos, r, glow(color, 1.2 + k).with_alpha(0.4 + 0.6 * k))
-                    .resolution(6);
-            }
         }
     }
     // Les lasers d'abord : les projectiles restent lisibles par-dessus.
@@ -329,19 +320,6 @@ fn draw_player(gizmos: &mut Gizmos, game: &Game) {
     let p = &game.player;
     let c = p.pos;
     // En mode lent, la zone touchable et le rayon de frôlement sont montrés.
-    // La lanterne brille : un halo chaud qui palpite.
-    if p.ship == Ship::Lantern {
-        let pulse = 1.0 + 0.1 * (game.frame as f32 * 0.37).sin();
-        for (r, a) in [(13.0, 0.55), (17.0, 0.25)] {
-            gizmos
-                .circle_2d(
-                    c,
-                    r * pulse,
-                    glow(Color::srgb(1.0, 0.6, 0.25), 1.6).with_alpha(a),
-                )
-                .resolution(24);
-        }
-    }
     let dot = if p.focused { HITBOX + 1.5 } else { HITBOX };
     // Un liseré sombre détache le point blanc de l'avion, blanc lui aussi.
     gizmos

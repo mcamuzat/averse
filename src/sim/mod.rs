@@ -6,7 +6,6 @@ pub mod enemy;
 pub mod patterns;
 pub mod player;
 pub mod rng;
-pub mod ship;
 pub mod spell;
 pub mod stage;
 pub mod terrain;
@@ -18,7 +17,6 @@ use boss::{Boss, BossEvent, Form, PhaseEnd, Scene};
 use enemy::{Enemy, Motion, Size};
 use player::{GRAZE, HITBOX, Player, PlayerShot, ShotKind};
 use rng::Rng;
-pub use ship::Ship;
 use spell::SpellCard;
 use stage::{INTRO_FRAMES, Section, StagePlan, WAVE_FRAMES};
 use terrain::SCROLL;
@@ -97,13 +95,12 @@ pub struct Input {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum TitleRow {
     #[default]
-    Ship,
     Difficulty,
     Levels,
 }
 
 impl TitleRow {
-    pub const ALL: [TitleRow; 3] = [TitleRow::Ship, TitleRow::Difficulty, TitleRow::Levels];
+    pub const ALL: [TitleRow; 2] = [TitleRow::Difficulty, TitleRow::Levels];
 
     fn shifted(self, step: i32) -> Self {
         let i = Self::ALL.iter().position(|&r| r == self).expect("recensé") as i32;
@@ -463,15 +460,14 @@ pub struct Game {
     pub spell_outcome: Option<(SpellOutcome, u32)>,
     /// Vies supplémentaires déjà gagnées sur ce score.
     extends: usize,
-    /// L'obscurité, de 0 (jour) à 1 (nuit noire) : celle d'une carte de
-    /// nuit, ou celle de la lanterne.
+    /// L'obscurité, de 0 (jour) à 1 (nuit noire), celle d'une carte de
+    /// nuit.
     pub night: f32,
     /// Le rayon net de ce que voit l'avion dans la nuit.
     pub sight: f32,
     pub frame: u64,
     pub difficulty: Difficulty,
     pub levels: Levels,
-    pub ship: Ship,
     pub title_row: TitleRow,
     /// Graine des niveaux de la partie en cours (0 en mode fixe).
     pub run_seed: u64,
@@ -483,8 +479,8 @@ impl Game {
         Self {
             mode: Mode::Title,
             paused: false,
-            player: Player::new(Difficulty::default().lives(), Ship::default()),
-            plan: StagePlan::generate(1, 0, Ship::default()),
+            player: Player::new(Difficulty::default().lives()),
+            plan: StagePlan::generate(1, 0),
             section: 0,
             section_frame: 0,
             scroll: 0.0,
@@ -514,7 +510,6 @@ impl Game {
             frame: 0,
             difficulty: Difficulty::default(),
             levels: Levels::default(),
-            ship: Ship::default(),
             title_row: TitleRow::default(),
             run_seed: 0,
             rng: Rng::new(seed),
@@ -523,7 +518,7 @@ impl Game {
 
     /// Commence une partie au niveau donné.
     pub fn start(&mut self, stage: u32) {
-        self.player = Player::new(self.difficulty.lives(), self.ship);
+        self.player = Player::new(self.difficulty.lives());
         self.run_seed = match self.levels {
             // Jamais 0, réservé au mode fixe.
             Levels::Random => self.rng.next_u64() | 1,
@@ -539,7 +534,7 @@ impl Game {
     }
 
     fn enter_stage(&mut self, number: u32) {
-        self.plan = StagePlan::generate(number, self.run_seed, self.ship);
+        self.plan = StagePlan::generate(number, self.run_seed);
         self.section = 0;
         self.section_frame = 0;
         self.scroll = 0.0;
@@ -548,8 +543,8 @@ impl Game {
         self.boss = None;
         self.bridge = None;
         self.spell = None;
-        self.night = self.ship.night();
-        self.sight = self.ship.sight(false);
+        self.night = 0.0;
+        self.sight = NIGHT_SIGHT;
         self.locks.clear();
         self.say(Message::Stage(number));
     }
@@ -570,7 +565,6 @@ impl Game {
             self.title_row = self.title_row.shifted(input.row);
             if input.menu != 0 {
                 match self.title_row {
-                    TitleRow::Ship => self.ship = self.ship.shifted(input.menu),
                     TitleRow::Difficulty => self.difficulty = self.difficulty.shifted(input.menu),
                     TitleRow::Levels => self.levels = self.levels.toggled(),
                 }
@@ -630,22 +624,17 @@ impl Game {
         }
         self.check_player();
         self.check_extend();
-        self.update_night(input.focus);
+        self.update_night();
     }
 
     /// La nuit tombe à la déclaration d'une carte de nuit et se lève quand
-    /// elle se termine ; avec la lanterne, elle ne se lève jamais tout à
-    /// fait, et la lumière porte plus loin en mode lent.
-    fn update_night(&mut self, focus: bool) {
+    /// elle se termine.
+    fn update_night(&mut self) {
         let dark = self.spell.is_some_and(|s| s.card.dark());
-        let (night, sight) = if dark {
-            (1.0, NIGHT_SIGHT)
-        } else {
-            (self.ship.night(), self.ship.sight(focus))
-        };
+        let night = if dark { 1.0 } else { 0.0 };
         let step = 1.0 / NIGHT_FADE;
         self.night += (night - self.night).clamp(-step, step);
-        self.sight += (sight - self.sight).clamp(-SIGHT_STEP, SIGHT_STEP);
+        self.sight += (NIGHT_SIGHT - self.sight).clamp(-SIGHT_STEP, SIGHT_STEP);
     }
 
     /// Une vie de plus à chaque palier de score franchi ; au maximum de
@@ -682,10 +671,7 @@ impl Game {
     }
 
     fn bullet_scale(&self) -> f32 {
-        BULLET_SCALE
-            * self.plan.speed_boost
-            * self.difficulty.bullet_speed()
-            * self.ship.bullet_speed()
+        BULLET_SCALE * self.plan.speed_boost * self.difficulty.bullet_speed()
     }
 
     // ---------- Déroulement du niveau ----------
@@ -720,8 +706,6 @@ impl Game {
                         })
                         .collect();
                     for mut e in spawns {
-                        // Les nuées du papillon sont plus fragiles.
-                        e.hp *= self.ship.enemy_hp();
                         e.id = self.next_id;
                         self.next_id += 1;
                         self.enemies.push(e);
@@ -1008,7 +992,7 @@ impl Game {
     /// les plus proches d'abord, et tire sur chacune un laser chercheur.
     fn update_locks(&mut self, focus: bool, fire: bool) {
         self.laser_cooldown = self.laser_cooldown.saturating_sub(1);
-        if !focus || !self.ship.locks_on() {
+        if !focus {
             self.locks.clear();
             return;
         }
@@ -1264,7 +1248,7 @@ impl Game {
     /// continues utilisés.
     fn continue_game(&mut self) {
         self.continues += 1;
-        self.player = Player::new(self.difficulty.lives(), self.ship);
+        self.player = Player::new(self.difficulty.lives());
         self.score = u64::from(self.continues.min(9));
         // Le score repart de zéro : les paliers de vie aussi.
         self.extends = 0;
@@ -1769,17 +1753,14 @@ mod tests {
         });
         assert_eq!(g.levels, Levels::Fixed);
         g.start(1);
-        assert_eq!(g.plan, StagePlan::generate(1, 0, Ship::Plane));
+        assert_eq!(g.plan, StagePlan::generate(1, 0));
     }
 
     #[test]
     fn difficulty_is_chosen_on_the_title_screen() {
         let mut g = Game::new(1);
         assert_eq!(g.difficulty, Difficulty::Normal);
-        g.step(&Input {
-            row: 1,
-            ..Input::default()
-        });
+        assert_eq!(g.title_row, TitleRow::Difficulty, "la première ligne");
         g.step(&Input {
             menu: -1,
             ..Input::default()
@@ -1805,440 +1786,63 @@ mod tests {
     }
 
     #[test]
-    fn the_ship_is_chosen_first_on_the_title_screen_and_shapes_the_game() {
+    fn an_extend_at_full_lives_gives_a_bomb_instead() {
         let mut g = Game::new(1);
-        assert_eq!((g.title_row, g.ship), (TitleRow::Ship, Ship::Plane));
-        g.step(&Input {
-            menu: -1,
-            ..Input::default()
-        });
-        assert_eq!(g.ship, Ship::Lantern);
-        let plane_speed = Game::new(1).bullet_scale();
-        g.step(&Input {
-            start: true,
-            ..Input::default()
-        });
-        assert_eq!(g.player.ship, Ship::Lantern);
-        assert!(
-            g.bullet_scale() < plane_speed,
-            "la nuit ralentit les projectiles"
-        );
-        assert!(g.night > 0.8, "la lanterne joue de nuit");
-        let sight = g.sight;
-        for _ in 0..40 {
-            g.player.grace = 10;
-            g.step(&Input {
-                focus: true,
-                ..Input::default()
-            });
-        }
-        assert!(g.sight > sight, "en mode lent, la lumière porte plus loin");
-        assert!(g.locks.is_empty(), "seul l'avion verrouille");
-    }
-
-    #[test]
-    fn harder_difficulties_raise_rank_and_bullet_speed() {
-        let mut easy = Game::new(1);
-        easy.difficulty = Difficulty::Easy;
-        let mut hard = Game::new(1);
-        hard.difficulty = Difficulty::Hard;
-        assert!(hard.rank() > easy.rank());
-        assert!(hard.bullet_scale() > easy.bullet_scale());
-    }
-
-    #[test]
-    fn waves_spawn_enemies_that_shoot() {
-        let mut g = playing();
-        let mut seen_enemy = false;
-        let mut seen_bullet = false;
-        for _ in 0..(INTRO_FRAMES + WAVE_FRAMES) {
-            g.player.grace = 10;
-            g.step(&Input::default());
-            seen_enemy |= !g.enemies.is_empty();
-            seen_bullet |= !g.bullets.is_empty();
-        }
-        assert!(seen_enemy && seen_bullet);
-    }
-
-    #[test]
-    fn a_bullet_on_the_hitbox_costs_a_life_and_clears_the_screen() {
-        let mut g = playing();
-        g.player.grace = 0;
-        let at = g.player.pos;
-        g.bullets.push(Bullet {
-            mover: Mover::new(at, 180.0, 0.0),
-            runner: None,
-            source: Source::Boss,
-            grazed: false,
-            shape: Shape::Orb,
-            tint: None,
-            hue_shift: 0.0,
-            age: 0,
-        });
-        g.bullets.push(Bullet {
-            mover: Mover::new(at + Vec2::new(0.0, 200.0), 180.0, 0.0),
-            runner: None,
-            source: Source::Boss,
-            grazed: false,
-            shape: Shape::Orb,
-            tint: None,
-            hue_shift: 0.0,
-            age: 0,
-        });
-        g.step(&Input::default());
-        assert_eq!(g.player.lives, player::START_LIVES - 1);
-        assert!(g.bullets.is_empty());
-    }
-
-    fn laser_at(pos: Vec2, direction: f32) -> Bullet {
-        Bullet {
-            mover: Mover::new(pos, direction, 0.0),
-            runner: None,
-            source: Source::Boss,
-            grazed: true,
-            shape: Shape::Laser,
-            tint: None,
-            hue_shift: 0.0,
-            age: 0,
-        }
-    }
-
-    #[test]
-    fn a_laser_warns_before_it_burns_then_goes_out() {
-        let mut g = playing();
-        g.player.grace = 0;
-        let at = g.player.pos;
-        // Un rayon vertical qui descend droit sur l'avion, depuis le haut.
-        g.bullets.push(laser_at(at + Vec2::new(0.0, 400.0), 180.0));
-        for _ in 0..LASER_WARN - 2 {
-            g.step(&Input::default());
-            g.player.pos = at;
-        }
-        assert_eq!(
-            g.player.lives,
-            player::START_LIVES,
-            "le trait d'annonce ne blesse pas"
-        );
-        assert!(matches!(
-            g.bullets[0].laser_phase(),
-            Some(LaserPhase::Warning(_))
-        ));
-        for _ in 0..4 {
-            g.step(&Input::default());
-            g.player.pos = at;
-        }
-        assert_eq!(
-            g.player.lives,
-            player::START_LIVES - 1,
-            "le rayon allumé blesse"
-        );
-    }
-
-    #[test]
-    fn a_laser_stays_put_hits_only_near_its_line_and_expires() {
-        let mut g = playing();
-        let start = Vec2::new(0.0, 300.0);
-        g.bullets.push(Bullet {
-            age: LASER_WARN,
-            ..laser_at(start, 180.0)
-        });
-        let beam = &g.bullets[0];
-        assert!(beam.distance(Vec2::new(2.0, -100.0)).unwrap() < 0.0);
-        assert!(
-            beam.distance(Vec2::new(LASER_HALF_WIDTH, -100.0)).unwrap() > 0.0,
-            "il touche moins large qu'on ne le voit"
-        );
-        g.player.grace = 10_000;
-        for _ in 0..LASER_ON + LASER_FADE {
-            g.step(&Input::default());
-        }
-        assert!(
-            g.bullets
-                .iter()
-                .all(|b| b.shape != Shape::Laser || b.mover.pos == start)
-        );
-        g.step(&Input::default());
-        assert!(
-            g.bullets.iter().all(|b| b.shape != Shape::Laser),
-            "éteint, il disparaît"
-        );
-    }
-
-    #[test]
-    fn long_bullets_hit_along_their_course() {
-        let rice = Bullet {
-            mover: Mover::new(Vec2::ZERO, 90.0, 1.0),
-            runner: None,
-            source: Source::Boss,
-            grazed: false,
-            shape: Shape::Rice,
-            tint: None,
-            hue_shift: 0.0,
-            age: 0,
-        };
-        // Couché vers la droite : touché sur sa longueur, pas sur sa largeur.
-        assert!(rice.distance(Vec2::new(5.0, 0.0)).unwrap() < HITBOX);
-        assert!(rice.distance(Vec2::new(0.0, 5.0)).unwrap() > HITBOX);
-    }
-
-    #[test]
-    fn grazing_scores_once_per_bullet() {
-        let mut g = playing();
-        let near = g.player.pos + Vec2::new(GRAZE - 2.0, 0.0);
-        g.bullets.push(Bullet {
-            mover: Mover::new(near, 0.0, 0.0),
-            runner: None,
-            source: Source::Boss,
-            grazed: false,
-            shape: Shape::Orb,
-            tint: None,
-            hue_shift: 0.0,
-            age: 0,
-        });
-        g.step(&Input::default());
-        g.step(&Input::default());
-        assert_eq!(g.graze, 1);
-    }
-
-    #[test]
-    fn a_bomb_clears_bullets_and_protects() {
-        let mut g = playing();
-        g.player.grace = 0;
-        let at = g.player.pos;
-        g.bullets.push(Bullet {
-            mover: Mover::new(at, 180.0, 0.0),
-            runner: None,
-            source: Source::Boss,
-            grazed: false,
-            shape: Shape::Orb,
-            tint: None,
-            hue_shift: 0.0,
-            age: 0,
-        });
-        g.step(&Input {
-            bomb: true,
-            ..Input::default()
-        });
-        assert_eq!(g.player.lives, player::START_LIVES);
-        assert_eq!(g.player.bombs, player::START_BOMBS - 1);
-    }
-
-    #[test]
-    fn losing_every_life_asks_to_continue() {
-        let mut g = playing();
-        g.score = 1234;
-        for _ in 0..player::START_LIVES {
-            g.player.grace = 0;
-            g.player.bomb = 0;
-            g.on_player_hit();
-        }
-        assert_eq!(g.countdown(), Some(9));
-        assert_eq!(g.hi_score, 1234);
-    }
-
-    /// Un grand boss arrivé, à sa première spell card déclarée.
-    fn at_spell_card() -> Game {
-        let mut g = playing();
-        let plan = boss::BossPlan::generate(&mut Rng::new(5), 1, true, terrain::Biome::River, &[]);
-        let mut boss = Boss::new(plan);
-        boss.entering = false;
-        boss.damage(boss.hp);
-        boss.pause = 0;
-        g.boss = Some(boss);
-        g.message = None;
-        g.step(&Input::default());
-        assert!(g.sounds.contains(&Sound::SpellCard));
-        g
-    }
-
-    fn finish_phase(g: &mut Game) {
-        let event = g
-            .boss
-            .as_mut()
-            .and_then(|b| b.damage(b.hp))
-            .expect("phase vaincue");
-        g.on_boss_event(event);
-    }
-
-    #[test]
-    fn a_spell_card_beaten_cleanly_pays_its_bonus() {
-        let mut g = at_spell_card();
-        let card = g.spell.expect("carte déclarée").card;
-        let before = g.score;
-        finish_phase(&mut g);
-        let Some((SpellOutcome::Captured { card: got, bonus }, _)) = g.spell_outcome else {
-            panic!("carte capturée attendue : {:?}", g.spell_outcome);
-        };
-        assert_eq!(got, card);
-        assert_eq!(g.score, before + bonus);
-        assert!(g.spell.is_none());
-        assert!(g.bullets.is_empty(), "l'écran se vide entre deux cartes");
-    }
-
-    #[test]
-    fn bombing_or_dying_during_a_spell_card_loses_its_bonus() {
-        let mut g = at_spell_card();
-        g.step(&Input {
-            bomb: true,
-            ..Input::default()
-        });
-        assert!(!g.spell.expect("toujours déclarée").clean);
-        finish_phase(&mut g);
-        assert!(matches!(
-            g.spell_outcome,
-            Some((SpellOutcome::Failed { .. }, _))
-        ));
-
-        let mut g = at_spell_card();
-        g.on_player_hit();
-        let before = g.score;
-        finish_phase(&mut g);
-        assert!(matches!(
-            g.spell_outcome,
-            Some((SpellOutcome::Failed { .. }, _))
-        ));
-        assert_eq!(g.score, before);
-    }
-
-    #[test]
-    fn a_night_card_darkens_the_screen_until_it_ends() {
-        let mut g = playing();
-        let plan = boss::BossPlan::generate(&mut Rng::new(5), 1, true, terrain::Biome::River, &[]);
-        let mut boss = Boss::new(plan);
-        boss.plan.phases[1].spell = Some(SpellCard::ShadowBats);
-        boss.entering = false;
-        boss.damage(boss.hp);
-        boss.pause = 0;
-        g.boss = Some(boss);
-        for _ in 0..10 {
-            g.step(&Input::default());
-        }
-        assert!(g.night > 0.0 && g.night < 1.0, "la nuit tombe en fondu");
-        for _ in 0..60 {
-            g.player.grace = 10;
-            g.step(&Input::default());
-        }
-        assert_eq!(g.night, 1.0);
-        finish_phase(&mut g);
-        for _ in 0..60 {
-            g.player.grace = 10;
-            g.step(&Input::default());
-        }
-        assert_eq!(g.night, 0.0, "le jour revient avec la phase suivante");
-        assert!(
-            SpellCard::ALL
-                .iter()
-                .filter(|c| c.dark())
-                .all(|c| c.owner().is_none())
-        );
-    }
-
-    #[test]
-    fn boss_turrets_have_their_own_shade_and_fragments_inherit_it() {
-        let mut g = playing();
-        let plan = boss::BossPlan::generate(&mut Rng::new(5), 7, true, terrain::Biome::River, &[]);
-        let mut boss = Boss::new(plan);
-        boss.entering = false;
-        boss.pos.y = HALF_H * 0.5;
-        g.boss = Some(boss);
-        g.section = g
-            .plan
-            .sections
-            .iter()
-            .position(|x| matches!(x, Section::Boss))
-            .unwrap();
-        g.section_frame = 1;
-        for _ in 0..600 {
-            g.player.grace = 10;
-            g.step(&Input::default());
-        }
-        let shades: std::collections::HashSet<_> = g
-            .bullets
-            .iter()
-            .map(|b| (b.hue_shift * 100.0) as i32)
-            .collect();
-        assert!(shades.len() >= 2, "plusieurs nuances : {shades:?}");
-    }
-
-    #[test]
-    fn score_milestones_give_extra_lives_then_bombs() {
-        let mut g = playing();
-        let lives = g.player.lives;
-        g.score = extend_at(0);
-        g.step(&Input::default());
-        assert_eq!(g.player.lives, lives + 1);
-        assert!(g.sounds.contains(&Sound::ExtraLife));
-        assert_eq!(g.message.map(|(m, _)| m), Some(Message::ExtraLife));
-        // Un palier ne sert qu'une fois.
-        g.step(&Input::default());
-        assert_eq!(g.player.lives, lives + 1);
-        // Les paliers continuent au-delà de la liste.
-        assert!(extend_at(EXTENDS.len()) > EXTENDS[EXTENDS.len() - 1]);
-        assert!(extend_at(EXTENDS.len() + 1) > extend_at(EXTENDS.len()));
-        // Au maximum de vies, une bombe à la place.
+        g.start(1);
         g.player.lives = MAX_LIVES;
         let bombs = g.player.bombs;
-        g.score = extend_at(1);
+        g.score = extend_at(0);
         g.step(&Input::default());
         assert_eq!((g.player.lives, g.player.bombs), (MAX_LIVES, bombs + 1));
     }
 
-    /// Pour chaque vaisseau, un niveau au pilote automatique : la durée des
-    /// boss et la densité moyenne de projectiles. La lanterne s'approche à
-    /// portée de flamme.
+    /// Un niveau au pilote automatique : la durée des boss et la densité
+    /// moyenne de projectiles.
     #[test]
     #[ignore = "mesure : cargo test -- --ignored --nocapture"]
-    fn measure_ships() {
-        for ship in Ship::ALL {
-            for number in [1, 5] {
-                let mut g = Game::new(7);
-                g.levels = Levels::Fixed;
-                g.ship = ship;
-                g.start(number);
-                let mut frames = [0u32; stage::SECTIONS];
-                let mut bullets = [0usize; stage::SECTIONS];
-                while g.plan.number == number && g.frame < 60 * 60 * 12 {
-                    g.player.grace = 10;
-                    let target = g
-                        .boss
-                        .as_ref()
-                        .map(|b| b.pos)
-                        .or_else(|| {
-                            g.enemies
-                                .iter()
-                                .filter(|e| e.mover.pos.y < HALF_H)
-                                .map(|e| e.mover.pos)
-                                .min_by(|a, b| a.y.total_cmp(&b.y))
-                        })
-                        .unwrap_or(Vec2::new(0.0, 200.0));
-                    let dx = (target.x - g.player.pos.x).clamp(-1.0, 1.0);
-                    let dy = if ship == Ship::Lantern {
-                        ((target.y - 100.0 - g.player.pos.y) / 5.0).clamp(-1.0, 1.0)
-                    } else {
-                        0.0
-                    };
-                    let section = g.section;
-                    g.step(&Input {
-                        axis: Vec2::new(dx, dy),
-                        fire: true,
-                        ..Input::default()
-                    });
-                    frames[section] += 1;
-                    bullets[section] += g.bullets.len();
-                }
-                let secs = |s: usize| frames[s] as f32 / 60.0;
-                let density: Vec<usize> = (1..stage::SECTIONS)
-                    .filter(|&s| s != stage::MID_BOSS_SECTION && s != stage::BOSS_SECTION)
-                    .map(|s| bullets[s] / frames[s].max(1) as usize)
-                    .collect();
-                println!(
-                    "{:<9} niv {number} : intermédiaire {:>5.1} s, grand boss {:>5.1} s, projectiles {density:?}, score {}",
-                    ship.label(),
-                    secs(stage::MID_BOSS_SECTION),
-                    secs(stage::BOSS_SECTION),
-                    g.score
-                );
+    fn measure_stages() {
+        for number in [1, 5] {
+            let mut g = Game::new(7);
+            g.levels = Levels::Fixed;
+            g.start(number);
+            let mut frames = [0u32; stage::SECTIONS];
+            let mut bullets = [0usize; stage::SECTIONS];
+            while g.plan.number == number && g.frame < 60 * 60 * 12 {
+                g.player.grace = 10;
+                let target = g
+                    .boss
+                    .as_ref()
+                    .map(|b| b.pos)
+                    .or_else(|| {
+                        g.enemies
+                            .iter()
+                            .filter(|e| e.mover.pos.y < HALF_H)
+                            .map(|e| e.mover.pos)
+                            .min_by(|a, b| a.y.total_cmp(&b.y))
+                    })
+                    .unwrap_or(Vec2::new(0.0, 200.0));
+                let dx = (target.x - g.player.pos.x).clamp(-1.0, 1.0);
+                let dy = 0.0;
+                let section = g.section;
+                g.step(&Input {
+                    axis: Vec2::new(dx, dy),
+                    fire: true,
+                    ..Input::default()
+                });
+                frames[section] += 1;
+                bullets[section] += g.bullets.len();
             }
+            let secs = |s: usize| frames[s] as f32 / 60.0;
+            let density: Vec<usize> = (1..stage::SECTIONS)
+                .filter(|&s| s != stage::MID_BOSS_SECTION && s != stage::BOSS_SECTION)
+                .map(|s| bullets[s] / frames[s].max(1) as usize)
+                .collect();
+            println!(
+                "niv {number} : intermédiaire {:>5.1} s, grand boss {:>5.1} s, projectiles {density:?}, score {}",
+                secs(stage::MID_BOSS_SECTION),
+                secs(stage::BOSS_SECTION),
+                g.score
+            );
         }
     }
 

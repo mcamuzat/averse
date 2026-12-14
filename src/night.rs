@@ -120,12 +120,11 @@ pub fn update(
     }
     let at = game.player.pos;
     transform.translation = at.extend(0.0);
-    // Le maillage est taillé pour `NIGHT_SIGHT` : on l'agrandit à la
-    // portée de la lumière (la lanterne voit plus loin qu'une carte de nuit).
+    // Le maillage est taillé pour `NIGHT_SIGHT` : on l'ajuste à la portée
+    // de la lumière.
     transform.scale = Vec3::splat(game.sight / NIGHT_SIGHT);
     // Noir complet pendant une carte de nuit : même les projectiles les plus
-    // brillants disparaissent hors du cercle. La nuit de la lanterne laisse
-    // les deviner.
+    // brillants disparaissent hors du cercle.
     let alpha = night;
     if let Some(mut material) = materials.get_mut(&veil_material.0)
         && material.color.alpha() != alpha

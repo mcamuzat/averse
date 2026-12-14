@@ -19,7 +19,7 @@ use averse::bulletml::direction_vec;
 use averse::sim::boss::{BRIDGE_HALF, Boss, Car, Form};
 use averse::sim::enemy::{Enemy, Hull, Size, Unit};
 use averse::sim::terrain::{Biome, Terrain};
-use averse::sim::{HALF_H, HALF_W, Mode, Ship};
+use averse::sim::{HALF_H, HALF_W, Mode};
 
 /// Lumière : d'où vient le jour, dans le plan de l'écran.
 const LIGHT: Vec2 = Vec2::new(-0.6, 0.8);
@@ -34,8 +34,6 @@ const PINE: Vec3 = Vec3::new(0.12, 0.22, 0.16);
 const BOAT: Vec3 = Vec3::new(0.74, 0.71, 0.64);
 const TURRET: Vec3 = Vec3::new(0.55, 0.2, 0.17);
 const PLANE: Vec3 = Vec3::new(0.86, 0.92, 0.96);
-const BUTTERFLY: Vec3 = Vec3::new(0.95, 0.78, 0.35);
-const LANTERN: Vec3 = Vec3::new(1.0, 0.45, 0.22);
 const CRANE: Vec3 = Vec3::new(0.86, 0.5, 0.3);
 const PINWHEEL: Vec3 = Vec3::new(0.82, 0.36, 0.55);
 const STAR: Vec3 = Vec3::new(0.58, 0.42, 0.86);
@@ -168,17 +166,7 @@ pub fn paint(sim: Res<crate::Sim>, paper: Res<Paper>, mut meshes: ResMut<Assets<
         enemy(&mut f, e);
     }
     if game.mode == Mode::Playing && crate::render::player_shown(game) {
-        let p = &game.player;
-        match p.ship {
-            Ship::Plane => plane(&mut f, p.pos),
-            Ship::Butterfly => {
-                butterfly(&mut f, p.pos, 1.25, t);
-                for (k, e) in p.escorts.into_iter().flatten().enumerate() {
-                    butterfly(&mut f, e, 0.75, t + 7.0 + k as f32 * 3.0);
-                }
-            }
-            Ship::Lantern => lantern(&mut f, p.pos, t),
-        }
+        plane(&mut f, game.player.pos);
     }
     if let Some(mut mesh) = meshes.get_mut(&paper.0) {
         *mesh = f.into_mesh();
@@ -759,81 +747,6 @@ fn plane(f: &mut Facets, c: Vec2) {
             at(3.0 * side, -9.0),
             at(0.0, -11.0),
             PLANE * 0.8 * shade(Vec2::new(-side, 0.0)),
-        );
-    }
-}
-
-/// Un papillon de papier vu de dessus : deux grandes ailes devant, deux
-/// petites derrière, chacune pliée sur sa nervure, qui battent en se
-/// rétrécissant vers le corps.
-fn butterfly(f: &mut Facets, c: Vec2, scale: f32, t: f32) {
-    let flap = 0.55 + 0.45 * (t * 0.3).sin().abs();
-    let at = |x: f32, y: f32| c + Vec2::new(x * flap, y) * scale;
-    for side in [1.0, -1.0] {
-        let normal = Vec2::new(side, 0.3);
-        // L'aile avant, en deux faces.
-        let (root, tip, back) = (at(0.0, 6.0), at(side * 14.0, 9.0), at(side * 11.0, -1.0));
-        f.tri(root, tip, at(side * 1.5, 1.0), BUTTERFLY * shade(normal));
-        f.tri(
-            at(side * 1.5, 1.0),
-            tip,
-            back,
-            BUTTERFLY * 0.78 * shade(normal),
-        );
-        // L'aile arrière, plus petite et plus sombre.
-        f.tri(
-            at(side * 1.5, 0.0),
-            at(side * 9.0, -3.0),
-            at(side * 5.0, -10.0),
-            BUTTERFLY * 0.62 * shade(-normal),
-        );
-    }
-    // Le corps, mince, que les ailes ne rétrécissent pas.
-    let body = |x: f32, y: f32| c + Vec2::new(x, y) * scale;
-    f.poly(
-        &[
-            body(0.0, 9.0),
-            body(1.5, 2.0),
-            body(0.0, -9.0),
-            body(-1.5, 2.0),
-        ],
-        PLANE * 0.75,
-    );
-}
-
-/// Une lanterne de papier ronde : des côtes verticales qui alternent clair et
-/// sombre, et un chapeau sombre en haut comme en bas.
-fn lantern(f: &mut Facets, c: Vec2, t: f32) {
-    let (rx, ry) = (8.5, 11.0);
-    let ribs = 6;
-    let flicker = 1.0 + 0.06 * (t * 0.37).sin() + 0.04 * (t * 1.13).sin();
-    for k in 0..ribs {
-        let x0 = -1.0 + 2.0 * k as f32 / ribs as f32;
-        let x1 = -1.0 + 2.0 * (k + 1) as f32 / ribs as f32;
-        // Le contour d'une sphère aplatie : chaque côte s'amincit en haut
-        // et en bas.
-        let h = |x: f32| (1.0 - x * x).max(0.0).sqrt() * 0.85 + 0.15;
-        let light = if k % 2 == 0 { 1.0 } else { 0.82 };
-        let middle = 1.0 - ((x0 + x1) / 2.0).abs() * 0.35;
-        f.poly(
-            &[
-                c + Vec2::new(x0 * rx, -h(x0) * ry),
-                c + Vec2::new(x1 * rx, -h(x1) * ry),
-                c + Vec2::new(x1 * rx, h(x1) * ry),
-                c + Vec2::new(x0 * rx, h(x0) * ry),
-            ],
-            LANTERN * light * middle * flicker,
-        );
-    }
-    for y in [1.0, -1.0] {
-        f.poly(
-            &[
-                c + Vec2::new(-3.5, y * (ry - 1.0)),
-                c + Vec2::new(3.5, y * (ry - 1.0)),
-                c + Vec2::new(2.5, y * (ry + 2.0)),
-                c + Vec2::new(-2.5, y * (ry + 2.0)),
-            ],
-            DARK,
         );
     }
 }

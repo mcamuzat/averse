@@ -22,7 +22,7 @@ use bevy::window::{MonitorSelection, PrimaryWindow, WindowMode, WindowResolution
 use averse::audio::music::Cue;
 use averse::sim::stage::{SECTIONS, stage_seed};
 use averse::sim::{
-    Game, HALF_H, HALF_W, Input, Levels, Message, Mode, Ship, SpellOutcome, TitleRow, extend_at,
+    Game, HALF_H, HALF_W, Input, Levels, Message, Mode, SpellOutcome, TitleRow, extend_at,
 };
 
 /// Marge autour de l'aire de jeu, et largeur du panneau de droite.
@@ -461,7 +461,7 @@ fn music(
     if std::mem::take(&mut latch.mute) {
         state.muted = !state.muted;
     }
-    let seed = stage_seed(game.plan.number, game.run_seed, game.ship);
+    let seed = stage_seed(game.plan.number, game.run_seed);
     let cue = match game.mode {
         Mode::Title => Cue::Title,
         Mode::Over => Cue::Over,
@@ -524,14 +524,6 @@ fn settings(game: &Game) -> String {
         .iter()
         .map(|&row| {
             let (title, value) = match row {
-                TitleRow::Ship => (
-                    "Vaisseau",
-                    format!(
-                        "{}\n{}",
-                        choice(game.ship.label(), true, true),
-                        game.ship.blurb()
-                    ),
-                ),
                 TitleRow::Difficulty => (
                     "Difficulté",
                     choice(d.label(), d.shifted(-1) != d, d.shifted(1) != d),
@@ -608,9 +600,8 @@ fn update_text(
     if let Ok(mut text) = panel.single_mut() {
         let p = &game.player;
         let mut s = format!(
-            "AVERSE · {}\n{}\nniveaux {}\n\nDÉCOR : {}\n\nRECORD\n{}\nSCORE\n{}\nVIE EN PLUS À\n{}\n\nVIES     {}\nBOMBES   {}\nFRÔLÉS   {}\nCONTINUES {}\n\nNIVEAU {}\nSECTION {}/{}",
+            "AVERSE · {}\nniveaux {}\n\nDÉCOR : {}\n\nRECORD\n{}\nSCORE\n{}\nVIE EN PLUS À\n{}\n\nVIES     {}\nBOMBES   {}\nFRÔLÉS   {}\nCONTINUES {}\n\nNIVEAU {}\nSECTION {}/{}",
             game.difficulty.label(),
-            game.ship.label().to_lowercase(),
             game.levels.label().to_lowercase(),
             game.plan.terrain.biome.label(),
             game.hi_score.max(game.score),
@@ -632,12 +623,7 @@ fn update_text(
                 boss.phase_frames as f32 / 60.0
             ));
         }
-        let focus = match game.ship {
-            Ship::Plane => "verrouille les cibles",
-            Ship::Butterfly => "resserre l'escorte",
-            Ship::Lantern => "éclaire plus loin",
-        };
-        s.push_str(&format!("\n\n\nFlèches : bouger\nZ / W / Espace : tirer\nMaj : lent, montre le\n  point touchable et\n  {focus}\nX : bombe\nP : pause   M : musique\nF11 : plein écran{QUIT}"));
+        s.push_str(&format!("\n\n\nFlèches : bouger\nZ / W / Espace : tirer\nMaj : lent, montre le\n  point touchable et\n  verrouille les cibles\nX : bombe\nP : pause   M : musique\nF11 : plein écran{QUIT}"));
         text.0 = s;
     }
     if let Ok(mut text) = center.single_mut() {
