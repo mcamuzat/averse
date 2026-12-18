@@ -90,7 +90,8 @@ boss brillent.
 **Le ralentissement.** Comme dans les jeux de Kenta Cho, quand l'écran se
 remplit de projectiles, tout le jeu ralentit, l'avion compris (jusqu'à la
 moitié de la vitesse), puis repart en douceur ; la musique, elle, garde son
-tempo.
+tempo. Les spell cards, écrites pour être apprises, se jouent toujours à
+pleine vitesse.
 
 **Les boss, à la rRootage.** Le plus souvent une **machine** assemblée au
 hasard (un noyau polygonal qui tourne, une quille, des ailes et un bras

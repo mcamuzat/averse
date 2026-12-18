@@ -2,21 +2,25 @@
 <bulletml type="vertical">
 <!-- Signe du crabe : Pinces de corail. Chaque pince balaie un jet de
      flèches d'un côté à l'autre ; en miroir, les deux jets se croisent
-     comme des ciseaux. Le passage s'ouvre là où ils viennent de passer. -->
+     comme des ciseaux. Les flèches sont assez espacées pour qu'on se
+     glisse entre deux, et chaque balayage s'arrête avant le bord : on
+     peut aussi attendre sur le côté. Entre deux balayages, les pinces
+     soufflent et lâchent deux grosses boules visées. -->
 <action label="top">
   <repeat><times>9999</times><action>
-    <fire><direction type="absolute">215</direction><speed>1.8+$rank*0.7</speed><bullet shape="arrow" color="red"/></fire>
-    <repeat><times>22</times><action>
-      <wait>4-$rank*1.5</wait>
-      <fire><direction type="sequence">-3</direction><speed type="sequence">0</speed><bullet shape="arrow" color="red"/></fire>
+    <fire><direction type="absolute">205</direction><speed>1.5+$rank*0.5</speed><bullet shape="arrow" color="red"/></fire>
+    <repeat><times>11</times><action>
+      <wait>8-$rank*2</wait>
+      <fire><direction type="sequence">-5</direction><speed type="sequence">0</speed><bullet shape="arrow" color="red"/></fire>
     </action></repeat>
-    <repeat><times>22</times><action>
-      <wait>4-$rank*1.5</wait>
-      <fire><direction type="sequence">3</direction><speed type="sequence">0</speed><bullet shape="arrow" color="red"/></fire>
+    <wait>30</wait>
+    <repeat><times>11</times><action>
+      <wait>8-$rank*2</wait>
+      <fire><direction type="sequence">5</direction><speed type="sequence">0</speed><bullet shape="arrow" color="red"/></fire>
     </action></repeat>
     <fire><direction type="aim">-12</direction><speed>1.2+$rank*0.5</speed><bullet shape="big" color="orange"/></fire>
     <fire><direction type="aim">12</direction><speed>1.2+$rank*0.5</speed><bullet shape="big" color="orange"/></fire>
-    <wait>20</wait>
+    <wait>50</wait>
   </action></repeat>
 </action>
 </bulletml>

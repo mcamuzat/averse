@@ -1,12 +1,13 @@
 <?xml version="1.0" ?>
 <bulletml type="vertical">
-<!-- Signe du papier : Boomerangs. Un éventail de flèches part vers le bas,
-     ralentit, fait demi-tour en arc et revient : chaque flèche passe deux
-     fois, à l'aller puis au retour, par un autre chemin. -->
+<!-- Signe du papier : Boomerangs. Un éventail de flèches part vers
+     l'avion (l'une droit sur lui), ralentit, puis chaque flèche se
+     retourne vers lui en arc et revient à la charge : il faut bouger à
+     l'aller, puis encore au retour. -->
 <action label="top">
   <repeat><times>9999</times><action>
-    <fire><direction type="aim">-56</direction><bulletRef label="boomerang"/></fire>
-    <repeat><times>7</times><action>
+    <fire><direction type="aim">-64</direction><bulletRef label="boomerang"/></fire>
+    <repeat><times>8</times><action>
       <fire><direction type="sequence">16</direction><bulletRef label="boomerang"/></fire>
     </action></repeat>
     <wait>55-$rank*15</wait>
@@ -17,7 +18,7 @@
   <action>
     <changeSpeed><speed>0.4</speed><term>40</term></changeSpeed>
     <wait>30</wait>
-    <changeDirection><direction type="relative">160</direction><term>50</term></changeDirection>
+    <changeDirection><direction type="aim">0</direction><term>50</term></changeDirection>
     <wait>40</wait>
     <changeSpeed><speed>1.6+$rank*0.6</speed><term>40</term></changeSpeed>
   </action>

@@ -1299,9 +1299,10 @@ impl Game {
     /// tout continue même hors partie, pour finir les explosions en cours.
     /// Le ralentissement suit le nombre de projectiles en douceur : il
     /// s'installe en une demi-seconde environ, et repart de même. Les
-    /// lasers ne comptent pas.
+    /// lasers ne comptent pas, et une spell card se joue à pleine vitesse :
+    /// écrite à la main pour être apprise, elle ne ralentit pas.
     fn update_speed(&mut self) {
-        let crowd = if self.mode == Mode::Playing {
+        let crowd = if self.mode == Mode::Playing && self.spell.is_none() {
             self.bullets
                 .iter()
                 .filter(|b| b.shape != Shape::Laser)
@@ -1834,12 +1835,15 @@ mod tests {
     #[test]
     #[ignore = "mesure : cargo test -- --ignored --nocapture"]
     fn measure_stages() {
-        for number in [1, 5] {
+        for number in [1, 3, 5, 8] {
             let mut g = Game::new(7);
             g.levels = Levels::Fixed;
             g.start(number);
             let mut frames = [0u32; stage::SECTIONS];
             let mut bullets = [0usize; stage::SECTIONS];
+            // Aux boss, hors spell cards : images, images ralenties,
+            // vitesse la plus basse.
+            let (mut fight, mut slowed, mut slowest) = (0u32, 0u32, 1.0f32);
             while g.plan.number == number && g.frame < 60 * 60 * 12 {
                 g.player.grace = 10;
                 let target = g
@@ -1864,6 +1868,11 @@ mod tests {
                 });
                 frames[section] += 1;
                 bullets[section] += g.bullets.len();
+                if g.boss.is_some() && g.spell.is_none() {
+                    fight += 1;
+                    slowed += u32::from(g.speed < 0.9);
+                    slowest = slowest.min(g.speed);
+                }
             }
             let secs = |s: usize| frames[s] as f32 / 60.0;
             let density: Vec<usize> = (1..stage::SECTIONS)
@@ -1871,10 +1880,12 @@ mod tests {
                 .map(|s| bullets[s] / frames[s].max(1) as usize)
                 .collect();
             println!(
-                "niv {number} : intermédiaire {:>5.1} s, grand boss {:>5.1} s, projectiles {density:?}, score {}",
+                "niv {number} : intermédiaire {:>5.1} s, grand boss {:>5.1} s, projectiles {density:?}, score {}, \
+                 attaques de boss ralenties {} %, vitesse min {slowest:.2}",
                 secs(stage::MID_BOSS_SECTION),
                 secs(stage::BOSS_SECTION),
-                g.score
+                g.score,
+                slowed * 100 / fight.max(1)
             );
         }
     }
@@ -1950,6 +1961,17 @@ mod tests {
         assert!((g.speed - SLOWEST).abs() < 0.01, "{}", g.speed);
         for _ in 0..200 {
             g.bullets.clear();
+            g.step(&Input::default());
+        }
+        assert!(g.speed > 0.99, "{}", g.speed);
+        // Une spell card se joue à pleine vitesse, même chargée.
+        for _ in 0..200 {
+            g.player.grace = 10;
+            g.bullets = vec![still.clone(); 400];
+            g.spell = Some(SpellState {
+                card: SpellCard::PaperBoomerangs,
+                clean: true,
+            });
             g.step(&Input::default());
         }
         assert!(g.speed > 0.99, "{}", g.speed);
