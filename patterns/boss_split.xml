@@ -12,9 +12,9 @@
   <action>
     <changeSpeed><speed>0.5</speed><term>40</term></changeSpeed>
     <wait>40</wait>
-    <fire><direction type="aim">-24</direction><speed>1.3+$rank*0.8</speed><bullet/></fire>
+    <fire><direction type="aim">-24</direction><speed>1.3+$rank*0.8</speed><bullet shape="star"/></fire>
     <repeat><times>2+$rank*2</times><action>
-      <fire><direction type="sequence">48/(2+$rank*2)</direction><speed type="sequence">0</speed><bullet/></fire>
+      <fire><direction type="sequence">48/(2+$rank*2)</direction><speed type="sequence">0</speed><bullet shape="star"/></fire>
     </action></repeat>
     <vanish/>
   </action>

@@ -95,6 +95,12 @@ pub enum Shape {
     Arrow,
     /// Une grosse bulle, lente.
     Bubble,
+    /// Un plomb : un tout petit grain, pour les nuées serrées.
+    Pellet,
+    /// Une étoile à cinq branches, qui tourne sur elle-même.
+    Star,
+    /// Un kunai : une longue lame effilée dans le sens de sa course.
+    Kunai,
     /// Un rayon : il ne bouge pas, il s'annonce d'un trait fin puis
     /// s'allume sur toute sa longueur, dans sa direction (qui peut tourner).
     Laser,
@@ -108,6 +114,9 @@ impl Shape {
             "rice" => Shape::Rice,
             "arrow" => Shape::Arrow,
             "bubble" => Shape::Bubble,
+            "pellet" => Shape::Pellet,
+            "star" => Shape::Star,
+            "kunai" => Shape::Kunai,
             "laser" => Shape::Laser,
             other => return Err(format!("forme de projectile inconnue : « {other} »")),
         })

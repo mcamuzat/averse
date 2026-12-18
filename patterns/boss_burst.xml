@@ -12,9 +12,9 @@
   <action>
     <changeSpeed><speed>0.3</speed><term>35</term></changeSpeed>
     <wait>35</wait>
-    <fire><direction type="absolute">$rand*30</direction><speed>1.2+$rank*0.6</speed><bullet/></fire>
+    <fire><direction type="absolute">$rand*30</direction><speed>1.2+$rank*0.6</speed><bullet shape="pellet"/></fire>
     <repeat><times>11+$rank*8</times><action>
-      <fire><direction type="sequence">360/(12+$rank*8)</direction><speed type="sequence">0</speed><bullet/></fire>
+      <fire><direction type="sequence">360/(12+$rank*8)</direction><speed type="sequence">0</speed><bullet shape="pellet"/></fire>
     </action></repeat>
     <vanish/>
   </action>

@@ -1,12 +1,12 @@
 <?xml version="1.0" ?>
 <bulletml type="vertical">
-<!-- Deux grosses boules en V, de part et d'autre de l'avion : on passe
+<!-- Deux étoiles en V, de part et d'autre de l'avion : on passe
      entre elles, ou on se décale franchement. -->
 <action label="top">
   <wait>40+$rand*30</wait>
   <repeat><times>99</times><action>
-    <fire><direction type="aim">-14</direction><speed>1.0+$rank*0.7</speed><bullet shape="big"/></fire>
-    <fire><direction type="sequence">28</direction><speed type="sequence">0</speed><bullet shape="big"/></fire>
+    <fire><direction type="aim">-14</direction><speed>1.0+$rank*0.7</speed><bullet shape="star"/></fire>
+    <fire><direction type="sequence">28</direction><speed type="sequence">0</speed><bullet shape="star"/></fire>
     <wait>130-$rank*60</wait>
   </action></repeat>
 </action>

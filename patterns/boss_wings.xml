@@ -14,7 +14,7 @@
     <wait>50-$rank*20</wait>
   </action></repeat>
 </action>
-<bullet label="feather">
+<bullet label="feather" shape="arrow">
   <speed>1.8+$rand*0.6</speed>
   <action>
     <accel><vertical type="absolute">1.2+$rank*0.6</vertical><term>100</term></accel>

@@ -3,7 +3,8 @@
 //! de gauche tire en miroir de celle de droite), et plusieurs phases dont
 //! chacune tire au hasard les attaques de chaque tourelle.
 //!
-//! Le corps prend l'une de huit formes : une soucoupe qui vole, un grand
+//! Le corps prend l'une de huit formes : une machine volante assemblée au
+//! hasard (`Frame`), un grand
 //! navire qui remonte la rivière, un train arrêté sur un pont (chaque wagon
 //! est une phase, la locomotive la dernière), et, selon le décor, un crabe
 //! géant qui arpente la plage, un dragon ou une araignée géante au château,
@@ -47,8 +48,10 @@ pub struct PhasePlan {
 /// La forme du corps d'un boss.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Form {
-    /// Une soucoupe elliptique, en vol.
-    Saucer,
+    /// Une machine volante, assemblée au hasard comme les boss de
+    /// rRootage : un noyau polygonal, des ailes et des bras symétriques
+    /// (`Frame`).
+    Machine,
     /// Un grand navire sur la rivière, qu'on survole.
     Ship,
     /// Un train sur un pont : le décor s'arrête, un wagon par phase.
@@ -74,7 +77,7 @@ impl Form {
     pub fn rams(self) -> bool {
         matches!(
             self,
-            Form::Saucer | Form::Dragon | Form::Eagle | Form::Snake
+            Form::Machine | Form::Dragon | Form::Eagle | Form::Snake
         )
     }
 
@@ -95,7 +98,7 @@ impl Form {
             Form::Dragon => Some(Pattern::BossFlame),
             Form::Eagle => Some(Pattern::BossFeathers),
             Form::Snake => Some(Pattern::BossVenom),
-            Form::Saucer | Form::Ship | Form::Train => None,
+            Form::Machine | Form::Ship | Form::Train => None,
         }
     }
 
@@ -110,7 +113,7 @@ impl Form {
                 Form::Dragon => -1.3,
                 Form::Eagle => -0.95,
                 Form::Snake => -1.0,
-                Form::Saucer | Form::Ship | Form::Train => -0.6,
+                Form::Machine | Form::Ship | Form::Train => -0.6,
             },
         )
     }
@@ -150,6 +153,91 @@ pub struct BossPlan {
     pub phases: Vec<PhasePlan>,
     /// Teinte du corps, dans [0, 1).
     pub hue: f32,
+    /// L'ossature d'une machine ; aucune pour les autres formes.
+    pub frame: Option<Frame>,
+}
+
+/// L'ossature d'une machine, tirée au hasard à la manière de rRootage (le
+/// principe seulement) : un noyau polygonal qui tourne, une quille au
+/// milieu, des ailes, et un bras jusqu'à chaque tourelle, au bout duquel
+/// elle repose dans une nacelle. Les plaques sont celles du côté droit, en
+/// coordonnées relatives au centre ; le côté gauche est leur miroir.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Frame {
+    /// Nombre de côtés du noyau.
+    pub core_sides: usize,
+    pub core_radius: f32,
+    /// Des quadrilatères : deux coins à la base, deux à la pointe, dans
+    /// l'ordre du contour. Le pli va du milieu de la base à celui de la
+    /// pointe.
+    pub plates: Vec<[Vec2; 4]>,
+}
+
+impl Frame {
+    fn generate(rng: &mut Rng, half: Vec2, turrets: &[Vec2]) -> Self {
+        let core_sides = [5, 6, 8][((rng.unit() * 3.0) as usize).min(2)];
+        let core_radius = half.y * rng.range(0.42, 0.58);
+        // Tout reste à peu près dans l'ellipse du corps, qui sert aux
+        // collisions.
+        let fit = |p: Vec2| {
+            Vec2::new(
+                p.x.clamp(0.0, half.x * 1.05),
+                p.y.clamp(-half.y * 1.15, half.y * 1.15),
+            )
+        };
+        let plate = |base: Vec2, tip: Vec2, base_w: f32, tip_w: f32| {
+            let side = (tip - base).normalize_or(Vec2::X).perp();
+            [
+                fit(base - side * base_w * 0.5),
+                fit(tip - side * tip_w * 0.5),
+                fit(tip + side * tip_w * 0.5),
+                fit(base + side * base_w * 0.5),
+            ]
+        };
+        let mut plates = Vec::new();
+        // La quille : collée à l'axe, avec son miroir elle fait un long
+        // hexagone de haut en bas.
+        let keel_w = half.x * rng.range(0.3, 0.5);
+        plates.push([
+            Vec2::new(0.0, half.y * rng.range(0.85, 1.1)),
+            Vec2::new(keel_w, half.y * rng.range(0.3, 0.6)),
+            Vec2::new(keel_w, -half.y * rng.range(0.4, 0.7)),
+            Vec2::new(0.0, -half.y * rng.range(0.9, 1.15)),
+        ]);
+        // Les ailes, du noyau vers l'extérieur : balayées vers l'arrière,
+        // tendues sur le côté ou dressées vers l'avant.
+        let wings = 2 + usize::from(rng.unit() < 0.5);
+        for _ in 0..wings {
+            let dir = Vec2::from_angle(rng.range(-0.8, 0.9));
+            let base = dir * core_radius * 0.5;
+            let tip = base
+                + dir * half.x * rng.range(0.55, 1.0)
+                + dir.perp() * half.y * rng.range(-0.35, 0.35);
+            let base_w = half.y * rng.range(0.4, 0.75);
+            plates.push(plate(base, tip, base_w, base_w * rng.range(0.3, 1.0)));
+        }
+        // Un bras jusqu'à chaque tourelle, et sa nacelle.
+        for &t in turrets {
+            let dir = t.normalize_or(Vec2::X);
+            plates.push(plate(dir * core_radius * 0.6, t, 8.0, 5.0));
+            let pod = 9.0;
+            plates.push(plate(t - dir * pod, t + dir * pod, pod * 1.2, pod * 0.5));
+        }
+        Self {
+            core_sides,
+            core_radius,
+            plates,
+        }
+    }
+
+    /// Toutes les plaques, chacune suivie de son miroir à gauche : dans
+    /// l'ordre où les dessiner, des plus profondes aux nacelles.
+    pub fn both_sides(&self) -> impl Iterator<Item = [Vec2; 4]> + '_ {
+        let mirror = |p: Vec2| Vec2::new(-p.x, p.y);
+        self.plates
+            .iter()
+            .flat_map(move |&q| [q, [mirror(q[3]), mirror(q[2]), mirror(q[1]), mirror(q[0])]])
+    }
 }
 
 fn pick(rng: &mut Rng, items: &[Pattern]) -> Pattern {
@@ -177,21 +265,21 @@ impl BossPlan {
             (true, Biome::Forest) if roll < 0.5 => Form::Snake,
             (true, Biome::Castle) if roll < 0.5 => Form::Dragon,
             (true, Biome::Castle) => Form::Spider,
-            (true, _) if roll < 0.4 => Form::Saucer,
+            (true, _) if roll < 0.4 => Form::Machine,
             (true, _) if roll < 0.7 && water => Form::Ship,
-            (true, _) if roll < 0.7 => Form::Saucer,
+            (true, _) if roll < 0.7 => Form::Machine,
             (true, _) => Form::Train,
-            (false, _) if roll < 0.65 || !water => Form::Saucer,
+            (false, _) if roll < 0.65 || !water => Form::Machine,
             (false, _) => Form::Ship,
         };
         // Un supplément de taille qui croît avec le niveau, plafonné.
         let extra = rng.unit() * (growth * 6.0).min(30.0);
         let half_size = match (form, big) {
-            (Form::Saucer, true) => Vec2::new(
+            (Form::Machine, true) => Vec2::new(
                 85.0 + rng.unit() * (growth * 8.0).min(60.0),
                 42.0 + rng.unit() * (growth * 5.0).min(35.0),
             ),
-            (Form::Saucer, false) => Vec2::new(55.0 + rng.unit() * 10.0, 28.0 + rng.unit() * 6.0),
+            (Form::Machine, false) => Vec2::new(55.0 + rng.unit() * 10.0, 28.0 + rng.unit() * 6.0),
             (Form::Ship, true) => Vec2::new(
                 46.0 + rng.unit() * 10.0,
                 105.0 + rng.unit() * (growth * 6.0).min(30.0),
@@ -217,7 +305,7 @@ impl BossPlan {
         };
         // Comme dans rRootage : les groupes s'échelonnent de haut en bas, à
         // une distance de l'axe tirée au hasard.
-        let turrets = (0..groups)
+        let turrets: Vec<Vec2> = (0..groups)
             .map(|i| {
                 let k = (i as f32 + 1.0) / (groups as f32 + 1.0);
                 match form {
@@ -232,7 +320,7 @@ impl BossPlan {
                         rng.range(0.3, 0.65) * half_size.x,
                         (2.0 * k - 1.0) * half_size.y * 0.75,
                     ),
-                    Form::Saucer => Vec2::new(
+                    Form::Machine => Vec2::new(
                         rng.range(0.35, 1.0) * half_size.x,
                         -half_size.y + k * 2.0 * half_size.y,
                     ),
@@ -318,23 +406,29 @@ impl BossPlan {
                 });
             }
         }
+        let hue = match form {
+            // Les monstres ont leur couleur : crabe rouge, araignée
+            // violette, dragon vert, rouge ou doré, aigle brun, serpent
+            // vert, turquoise ou pourpre.
+            Form::Crab => 0.02,
+            Form::Spider => 0.78,
+            Form::Dragon => [0.33, 0.0, 0.12][(rng.unit() * 3.0) as usize % 3],
+            Form::Eagle => 0.07,
+            Form::Snake => [0.28, 0.47, 0.85][(rng.unit() * 3.0) as usize % 3],
+            Form::Machine | Form::Ship | Form::Train => rng.unit(),
+        };
+        // L'ossature est tirée en dernier, d'une graine à part : un seul
+        // tirage, quel que soit le nombre de plaques.
+        let frame = (form == Form::Machine)
+            .then(|| Frame::generate(&mut Rng::new(rng.next_u64()), half_size, &turrets));
         Self {
             big,
             form,
             half_size,
             turrets,
             phases,
-            hue: match form {
-                // Les monstres ont leur couleur : crabe rouge, araignée
-                // violette, dragon vert, rouge ou doré, aigle brun, serpent
-                // vert, turquoise ou pourpre.
-                Form::Crab => 0.02,
-                Form::Spider => 0.78,
-                Form::Dragon => [0.33, 0.0, 0.12][(rng.unit() * 3.0) as usize % 3],
-                Form::Eagle => 0.07,
-                Form::Snake => [0.28, 0.47, 0.85][(rng.unit() * 3.0) as usize % 3],
-                Form::Saucer | Form::Ship | Form::Train => rng.unit(),
-            },
+            hue,
+            frame,
         }
     }
 }
@@ -595,7 +689,7 @@ impl Boss {
             // Le pont du train fait partie du décor : il descend avec lui.
             self.pos.y -= match form {
                 Form::Train => scene.scroll,
-                Form::Saucer
+                Form::Machine
                 | Form::Ship
                 | Form::Crab
                 | Form::Spider
@@ -606,7 +700,7 @@ impl Boss {
             match form {
                 Form::Ship => self.pos.x = scene.river,
                 Form::Crab => self.pos.x = crab_home(scene),
-                Form::Saucer
+                Form::Machine
                 | Form::Train
                 | Form::Spider
                 | Form::Dragon
@@ -621,7 +715,7 @@ impl Boss {
         }
         let t = self.time as f32;
         match form {
-            Form::Saucer => {
+            Form::Machine => {
                 let sway = HALF_W - self.plan.half_size.x - 20.0;
                 self.pos.x = (t * 0.01).sin() * sway.max(0.0) * 0.6;
                 self.pos.y = HOME_Y + (t * 0.023).sin() * 18.0;
@@ -649,7 +743,7 @@ impl Boss {
                 self.pos.y = HOME_Y + (t * 0.011).sin() * 22.0;
             }
             Form::Dragon => {
-                // Il ondule plus vite et plus large que la soucoupe.
+                // Il ondule plus vite et plus large que la machine.
                 let sway = HALF_W - self.plan.half_size.x * 2.0;
                 let target = Vec2::new(
                     (t * 0.011).sin() * sway.max(0.0) * 0.7,
@@ -683,16 +777,21 @@ impl Boss {
             self.pause -= 1;
             return None;
         }
-        for turret in &mut self.turrets {
-            let mut ctx = Ctx {
-                target,
-                rank,
-                rand: &mut *rand,
-            };
-            let first = out.len();
-            turret.runner.step(&mut turret.mover, &mut ctx, out);
-            for shot in &mut out[first..] {
-                shot.hue_shift = turret.hue_shift;
+        // Le serpent se tait pendant sa ruée, de l'annonce jusqu'à son
+        // retour : sinon il tirerait à bout portant sur l'avion qu'il vient
+        // de rejoindre. Ses programmes reprennent où ils en étaient.
+        if matches!(self.lunge, Lunge::Rest { .. }) {
+            for turret in &mut self.turrets {
+                let mut ctx = Ctx {
+                    target,
+                    rank,
+                    rand: &mut *rand,
+                };
+                let first = out.len();
+                turret.runner.step(&mut turret.mover, &mut ctx, out);
+                for shot in &mut out[first..] {
+                    shot.hue_shift = turret.hue_shift;
+                }
             }
         }
         self.phase_frames = self.phase_frames.saturating_sub(1);
@@ -852,7 +951,7 @@ mod tests {
             Form::Spider | Form::Dragon => Biome::Castle,
             Form::Eagle => Biome::Canyon,
             Form::Snake => Biome::Forest,
-            Form::Saucer | Form::Ship | Form::Train => Biome::River,
+            Form::Machine | Form::Ship | Form::Train => Biome::River,
         };
         plans(biome, big)
             .find(|p| p.form == form)
@@ -860,8 +959,41 @@ mod tests {
     }
 
     #[test]
+    fn machines_are_assembled_at_random_and_carry_their_turrets() {
+        let machines: Vec<BossPlan> = plans(Biome::River, true)
+            .filter(|p| p.form == Form::Machine)
+            .take(20)
+            .collect();
+        assert!(plans(Biome::River, true).all(|p| p.frame.is_some() == (p.form == Form::Machine)));
+        for plan in &machines {
+            let frame = plan.frame.as_ref().expect("une ossature");
+            let h = plan.half_size;
+            for q in frame.both_sides() {
+                for p in q {
+                    assert!(
+                        p.x.abs() <= h.x * 1.06 && p.y.abs() <= h.y * 1.16,
+                        "{p} hors de {h}"
+                    );
+                }
+            }
+            // Chaque tourelle repose au bout d'un bras.
+            for &t in &plan.turrets {
+                let reached = frame
+                    .plates
+                    .iter()
+                    .any(|q| q[1].lerp(q[2], 0.5).distance(t) < 1.0);
+                assert!(reached, "tourelle {t} sans bras");
+            }
+        }
+        // Pas deux fois la même.
+        let shapes: std::collections::HashSet<String> =
+            machines.iter().map(|p| format!("{:?}", p.frame)).collect();
+        assert_eq!(shapes.len(), machines.len());
+    }
+
+    #[test]
     fn every_form_shows_up_and_trains_are_big_bosses_only() {
-        for form in [Form::Saucer, Form::Ship, Form::Train] {
+        for form in [Form::Machine, Form::Ship, Form::Train] {
             plan_of(form, true);
         }
         plan_of(Form::Ship, false);
@@ -891,8 +1023,8 @@ mod tests {
         }
         for biome in [Biome::Canyon, Biome::Forest] {
             assert!(plans(biome, false).all(|p| !matches!(p.form, Form::Eagle | Form::Snake)));
-            // Et pas toujours : la soucoupe et le train y viennent aussi.
-            assert!(plans(biome, true).any(|p| p.form == Form::Saucer));
+            // Et pas toujours : la machine et le train y viennent aussi.
+            assert!(plans(biome, true).any(|p| p.form == Form::Machine));
         }
         // Leurs cartes d'abord.
         for plan in [&eagle, &snake] {
@@ -927,9 +1059,13 @@ mod tests {
         let mut coiled = None;
         let mut nearest = f32::MAX;
         for _ in 0..1200 {
+            let fired = out.len();
             boss.update(SCENE, plane, 0.3, &mut rand, &mut out);
             if let Lunge::Coil { at, .. } = boss.lunge {
                 coiled = Some(at);
+            }
+            if !matches!(boss.lunge, Lunge::Rest { .. }) {
+                assert_eq!(out.len(), fired, "il ne tire pas pendant sa ruée");
             }
             nearest = nearest.min(boss.pos.distance(plane));
             if coiled.is_some() && matches!(boss.lunge, Lunge::Rest { .. }) {

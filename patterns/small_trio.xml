@@ -4,9 +4,9 @@
 <action label="top">
   <wait>40+$rand*30</wait>
   <repeat><times>99</times><action>
-    <fire><direction type="aim">-12</direction><speed>1.1+$rank</speed><bullet/></fire>
+    <fire><direction type="aim">-12</direction><speed>1.1+$rank</speed><bullet shape="arrow"/></fire>
     <repeat><times>2</times><action>
-      <fire><direction type="sequence">12</direction><speed type="sequence">0</speed><bullet/></fire>
+      <fire><direction type="sequence">12</direction><speed type="sequence">0</speed><bullet shape="arrow"/></fire>
     </action></repeat>
     <wait>120-$rank*60</wait>
   </action></repeat>

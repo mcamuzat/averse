@@ -259,6 +259,9 @@ impl Bullet {
             Shape::Big => capsule(0.0, 8.0),
             Shape::Rice | Shape::Arrow => capsule(4.0, 2.5),
             Shape::Bubble => capsule(0.0, 9.0),
+            Shape::Pellet => capsule(0.0, 2.0),
+            Shape::Star => capsule(0.0, 3.5),
+            Shape::Kunai => capsule(5.0, 2.0),
             Shape::Laser => match self.laser_phase() {
                 Some(LaserPhase::Active) => Some((p, p + axis * LASER_LENGTH, LASER_HIT)),
                 _ => None,
@@ -1864,7 +1867,7 @@ mod tests {
         println!("score au niveau {} : {}", g.plan.number, g.score);
         for card in SpellCard::ALL {
             let mut g = playing();
-            let form = card.owner().unwrap_or(Form::Saucer);
+            let form = card.owner().unwrap_or(Form::Machine);
             let mut plan =
                 boss::BossPlan::generate(&mut Rng::new(3), 1, true, terrain::Biome::River, &[]);
             plan.form = form;

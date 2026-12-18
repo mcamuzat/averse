@@ -867,7 +867,7 @@ fn boss_body(f: &mut Facets, boss: &Boss, t: f32) {
     let paper = rgb(Color::hsl(hue, 0.5, 0.5)) * flash;
     let accent = rgb(Color::hsl((hue + 40.0) % 360.0, 0.55, 0.5)) * flash;
     match boss.plan.form {
-        Form::Saucer => saucer(f, boss, t, paper),
+        Form::Machine => machine(f, boss, t, paper, accent),
         Form::Ship => ship(f, boss, paper),
         Form::Train => train(f, boss, paper, accent),
         Form::Crab => crab(f, boss, t, paper),
@@ -982,10 +982,32 @@ fn train(f: &mut Facets, boss: &Boss, paper: Vec3, accent: Vec3) {
     }
 }
 
-/// La soucoupe : une rosace de papier plié en ellipse, qui tourne.
-fn saucer(f: &mut Facets, boss: &Boss, t: f32, paper: Vec3) {
-    let folds = if boss.plan.big { 24 } else { 16 };
-    rosace(f, boss.pos, boss.plan.half_size, folds, t * 0.003, paper);
+/// La machine : chaque plaque de son ossature est une bande de papier
+/// pliée en long, et le noyau un cône qui tourne lentement par-dessus.
+fn machine(f: &mut Facets, boss: &Boss, t: f32, paper: Vec3, accent: Vec3) {
+    let Some(frame) = &boss.plan.frame else {
+        return;
+    };
+    let c = boss.pos;
+    for (k, q) in frame.both_sides().enumerate() {
+        let q = q.map(|p| c + p);
+        let (base, tip) = ((q[0] + q[3]) / 2.0, (q[1] + q[2]) / 2.0);
+        let side = (tip - base).perp();
+        // Une plaque sur deux (une paire sur deux) un peu plus sombre.
+        let dim = if (k / 2) % 2 == 0 { 1.0 } else { 0.85 };
+        f.poly(&[q[0], q[1], tip, base], paper * dim * shade(-side));
+        f.poly(&[base, tip, q[2], q[3]], paper * dim * shade(side));
+    }
+    let turn = t * 0.006;
+    cone(f, c, frame.core_radius, frame.core_sides, turn, paper * 1.1);
+    cone(
+        f,
+        c,
+        frame.core_radius * 0.55,
+        frame.core_sides,
+        -turn * 2.0,
+        accent,
+    );
 }
 
 /// Une rosace de papier plié en ellipse, dont l'arête intérieure zigzague.

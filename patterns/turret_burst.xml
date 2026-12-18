@@ -4,10 +4,10 @@
 <action label="top">
   <wait>20+$rand*40</wait>
   <repeat><times>99</times><action>
-    <fire><direction type="aim">0</direction><speed>1.4+$rank</speed><bullet/></fire>
+    <fire><direction type="aim">0</direction><speed>1.4+$rank</speed><bullet shape="arrow"/></fire>
     <repeat><times>2</times><action>
       <wait>6</wait>
-      <fire><direction type="aim">0</direction><speed>1.4+$rank</speed><bullet/></fire>
+      <fire><direction type="aim">0</direction><speed>1.4+$rank</speed><bullet shape="arrow"/></fire>
     </action></repeat>
     <wait>150-$rank*50</wait>
   </action></repeat>

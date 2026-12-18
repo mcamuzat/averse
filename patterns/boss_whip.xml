@@ -4,11 +4,11 @@
 <action label="top">
   <repeat><times>9999</times><action>
     <repeat><times>24</times><action>
-      <fire><direction type="sequence">5</direction><speed>1.6+$rank*1.2</speed><bullet/></fire>
+      <fire><direction type="sequence">5</direction><speed>1.6+$rank*1.2</speed><bullet shape="kunai"/></fire>
       <wait>6-$rank*3</wait>
     </action></repeat>
     <repeat><times>24</times><action>
-      <fire><direction type="sequence">-5</direction><speed>1.6+$rank*1.2</speed><bullet/></fire>
+      <fire><direction type="sequence">-5</direction><speed>1.6+$rank*1.2</speed><bullet shape="kunai"/></fire>
       <wait>6-$rank*3</wait>
     </action></repeat>
     <wait>20</wait>

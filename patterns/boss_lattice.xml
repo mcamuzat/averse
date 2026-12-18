@@ -3,14 +3,14 @@
 <!-- Treillis : deux couronnes à des vitesses différentes, décalées d'une demi-maille. -->
 <action label="top">
   <repeat><times>9999</times><action>
-    <fire><direction type="aim">0</direction><speed>1.5+$rank*0.5</speed><bullet/></fire>
+    <fire><direction type="aim">0</direction><speed>1.5+$rank*0.5</speed><bullet shape="pellet"/></fire>
     <repeat><times>9+$rank*6</times><action>
-      <fire><direction type="sequence">360/(10+$rank*6)</direction><speed type="sequence">0</speed><bullet/></fire>
+      <fire><direction type="sequence">360/(10+$rank*6)</direction><speed type="sequence">0</speed><bullet shape="pellet"/></fire>
     </action></repeat>
     <wait>12</wait>
-    <fire><direction type="sequence">180/(10+$rank*6)</direction><speed>1+$rank*0.4</speed><bullet/></fire>
+    <fire><direction type="sequence">180/(10+$rank*6)</direction><speed>1+$rank*0.4</speed><bullet shape="pellet"/></fire>
     <repeat><times>9+$rank*6</times><action>
-      <fire><direction type="sequence">360/(10+$rank*6)</direction><speed type="sequence">0</speed><bullet/></fire>
+      <fire><direction type="sequence">360/(10+$rank*6)</direction><speed type="sequence">0</speed><bullet shape="pellet"/></fire>
     </action></repeat>
     <wait>55-$rank*20</wait>
   </action></repeat>

@@ -56,7 +56,8 @@ impl Size {
 
     pub fn guns(self) -> &'static [Pattern] {
         match self {
-            // Les petits tirent aussi de grosses boules, lentes et larges.
+            // Les petits : grains de riz, flèches, étoiles, et parfois une
+            // grosse boule, lente et large.
             Size::Small => &[
                 Pattern::SmallAimed,
                 Pattern::SmallTrio,

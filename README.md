@@ -84,10 +84,12 @@ risque : seuls les ennemis volants percutent l'avion.
 ennemis sont des grues qui battent des ailes, les moyens des moulinets qui
 tournent, les gros des étoiles à huit branches ; des **hélicoptères**
 viennent se poster et tournent leur nez vers l'avion pour le viser ; le
-corps des boss est une rosace pliée. Seuls les projectiles, les explosions et les tourelles des
+corps des boss est en papier plié. Seuls les projectiles, les explosions et les tourelles des
 boss brillent.
 
-**Les boss, à la rRootage.** Le plus souvent une soucoupe ; de temps en
+**Les boss, à la rRootage.** Le plus souvent une **machine** assemblée au
+hasard (un noyau polygonal qui tourne, une quille, des ailes et un bras
+jusqu'à chaque tourelle, symétriques ; aucune n'est pareille) ; de temps en
 temps un **grand navire** qui remonte la rivière (on le survole) ; et
 parfois, pour le grand boss, un **train** : le décor s'arrête sur un pont,
 chaque phase est un wagon, la locomotive vient en dernier, et les wagons
@@ -157,7 +159,8 @@ et bateaux ; les petits ennemis tirent aussi de grosses boules lentes.
 ignorent : l'attribut `shape` d'un `<bullet>` choisit son allure et ce qui
 touche : `orb` (la boule, par défaut), `big` (grosse boule), `rice` (grain
 allongé dans le sens de sa course), `arrow` (flèche), `bubble` (grosse
-bulle) et `laser`. Un laser, comme dans Touhou, ne bouge pas : un trait fin
+bulle), `pellet` (plomb, tout petit), `star` (étoile qui tourne sur
+elle-même), `kunai` (longue lame) et `laser`. Un laser, comme dans Touhou, ne bouge pas : un trait fin
 l'annonce pendant un peu moins d'une seconde, puis le rayon s'allume sur
 toute sa longueur, dans sa direction, que des `<changeDirection>` peuvent
 faire tourner. Il ne blesse qu'allumé, sur une largeur plus étroite que

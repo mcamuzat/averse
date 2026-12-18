@@ -11,7 +11,7 @@
     <wait>7-$rank*3</wait>
   </action></repeat>
 </action>
-<bullet label="arm">
+<bullet label="arm" shape="star">
   <speed>0.5</speed>
   <action>
     <changeSpeed><speed>2.0+$rank*0.8</speed><term>70</term></changeSpeed>

@@ -233,7 +233,7 @@ mod tests {
             let crab = SpellCard::deal(&mut rng, Form::Crab, 2, &[]);
             assert!(crab.iter().all(|c| c.owner() == Some(Form::Crab)));
             assert_ne!(crab[0], crab[1]);
-            let saucer = SpellCard::deal(&mut rng, Form::Saucer, 2, &[]);
+            let saucer = SpellCard::deal(&mut rng, Form::Machine, 2, &[]);
             assert!(saucer.iter().all(|c| c.owner().is_none()));
             assert_ne!(saucer[0], saucer[1]);
         }
@@ -251,7 +251,7 @@ mod tests {
 
     #[test]
     fn the_same_seed_deals_the_same_cards() {
-        let deal = |seed| SpellCard::deal(&mut Rng::new(seed), Form::Saucer, 2, &[]);
+        let deal = |seed| SpellCard::deal(&mut Rng::new(seed), Form::Machine, 2, &[]);
         assert_eq!(deal(42), deal(42));
         // Et toutes les cartes communes finissent par sortir.
         let seen: std::collections::HashSet<_> = (1..300).flat_map(deal).collect();

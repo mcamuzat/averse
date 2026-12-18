@@ -3,9 +3,9 @@
 <!-- Croix tournante à quatre branches. -->
 <action label="top">
   <repeat><times>9999</times><action>
-    <fire><direction type="sequence">7+$rank*3</direction><speed>1.4+$rank*0.6</speed><bullet/></fire>
+    <fire><direction type="sequence">7+$rank*3</direction><speed>1.4+$rank*0.6</speed><bullet shape="kunai"/></fire>
     <repeat><times>3</times><action>
-      <fire><direction type="sequence">90</direction><speed type="sequence">0</speed><bullet/></fire>
+      <fire><direction type="sequence">90</direction><speed type="sequence">0</speed><bullet shape="kunai"/></fire>
     </action></repeat>
     <wait>10-$rank*6</wait>
   </action></repeat>

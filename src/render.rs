@@ -49,19 +49,27 @@ fn bullet_color(b: &Bullet, boss_hue: f32) -> Color {
     if let Some(tint) = b.tint {
         return tint_color(tint);
     }
+    let shape_shift = match b.shape {
+        Shape::Orb | Shape::Laser => 0.0,
+        Shape::Rice => 0.1,
+        Shape::Arrow => -0.1,
+        Shape::Big => 0.45,
+        Shape::Bubble => 0.55,
+        Shape::Pellet => 0.2,
+        Shape::Star => 0.3,
+        Shape::Kunai => -0.2,
+    };
     match b.source {
         Source::Boss => {
-            let shape_shift = match b.shape {
-                Shape::Orb | Shape::Laser => 0.0,
-                Shape::Rice => 0.1,
-                Shape::Arrow => -0.1,
-                Shape::Big => 0.45,
-                Shape::Bubble => 0.55,
-            };
             let hue = (boss_hue + b.hue_shift + shape_shift).rem_euclid(1.0);
             Color::hsl(hue * 360.0, 0.9, 0.62)
         }
-        Source::Enemy(_) => source_color(b.source, boss_hue),
+        // Les ennemis gardent la couleur de leur taille, nuancée selon la
+        // forme : moins de rotation que chez les boss, pour rester
+        // reconnaissables.
+        Source::Enemy(_) => Color::from(
+            Hsla::from(source_color(b.source, boss_hue)).rotate_hue(shape_shift * 120.0),
+        ),
     }
 }
 
@@ -181,6 +189,42 @@ fn draw_bullet(gizmos: &mut Gizmos, b: &Bullet, color: Color) {
             gizmos
                 .circle_2d(p + Vec2::new(-3.0, 3.0), 1.8, core)
                 .resolution(6);
+        }
+        Shape::Pellet => {
+            gizmos.circle_2d(p, 2.4, glow(color, 1.6)).resolution(8);
+            gizmos.circle_2d(p, 0.9, core).resolution(4);
+        }
+        Shape::Star => {
+            // Elle tourne sur elle-même, quelle que soit sa course.
+            let spin = b.age as f32 * 0.15;
+            let points: Vec<Vec2> = (0..=10)
+                .map(|k| {
+                    let r = if k % 2 == 0 { 5.5 } else { 2.4 };
+                    p + Vec2::from_angle(spin + k as f32 * TAU / 10.0) * r
+                })
+                .collect();
+            gizmos.linestrip_2d(points, glow(color, 1.5));
+            gizmos.circle_2d(p, 1.3, core).resolution(5);
+        }
+        Shape::Kunai => {
+            // Une lame en losange allongé, puis le manche et son anneau.
+            let side = axis.perp();
+            let (tip, guard) = (p + axis * 8.0, p - axis * 1.0);
+            gizmos.linestrip_2d(
+                [
+                    tip,
+                    p + axis * 2.0 + side * 2.2,
+                    guard,
+                    p + axis * 2.0 - side * 2.2,
+                    tip,
+                ],
+                glow(color, 1.5),
+            );
+            gizmos.line_2d(guard, p - axis * 5.0, glow(color, 1.0));
+            gizmos
+                .circle_2d(p - axis * 6.5, 1.5, glow(color, 1.0))
+                .resolution(6);
+            gizmos.line_2d(p, p + axis * 5.0, core);
         }
         Shape::Laser => {}
     }
@@ -417,15 +461,17 @@ fn draw_boss(gizmos: &mut Gizmos, boss: &Boss, t: f32) {
             }
         }
     }
-    if form == Form::Saucer {
-        draw_saucer_glow(gizmos, boss, t, edge, accent, light);
+    if form == Form::Machine {
+        draw_machine_glow(gizmos, boss, t, edge, accent, light);
     }
     draw_monster_eyes(gizmos, boss, t);
 
     for turret in &boss.turrets {
         let at = turret.mover.pos;
         let spin = t * 0.05 * turret.offset.x.signum();
-        if form == Form::Saucer {
+        // Les tourelles d'une spell card ne sont pas au bout des bras : un
+        // fil de lumière les relie au noyau.
+        if form == Form::Machine && boss.active_spell().is_some() {
             gizmos.line_2d(c, at, glow(base, 1.2).with_alpha(0.5));
         }
         polygon(gizmos, at, 9.0, 4, spin, glow(accent, 3.0 * light));
@@ -483,7 +529,7 @@ fn draw_monster_eyes(gizmos: &mut Gizmos, boss: &Boss, t: f32) {
         Form::Dragon => vec![Vec2::new(-0.14, -0.8), Vec2::new(0.14, -0.8)],
         Form::Eagle => vec![Vec2::new(-0.1, -0.65), Vec2::new(0.1, -0.65)],
         Form::Snake => vec![Vec2::new(-0.2, -0.7), Vec2::new(0.2, -0.7)],
-        Form::Saucer | Form::Ship | Form::Train => return,
+        Form::Machine | Form::Ship | Form::Train => return,
     };
     // Le serpent qui se ramasse tremble, et ses yeux flamboient.
     let (c, eye) = match boss.lunge {
@@ -521,8 +567,10 @@ fn draw_lunge_warning(gizmos: &mut Gizmos, boss: &Boss, t: f32) {
         .resolution(24);
 }
 
-/// Le liseré et le cœur lumineux de la soucoupe.
-fn draw_saucer_glow(
+/// Le liseré de la machine, comme les contours lumineux des boss de
+/// rRootage : chaque plaque cernée de lumière, et un noyau à deux polygones
+/// qui tournent en sens contraire, d'où partent des ondes.
+fn draw_machine_glow(
     gizmos: &mut Gizmos,
     boss: &Boss,
     t: f32,
@@ -530,31 +578,37 @@ fn draw_saucer_glow(
     accent: Color,
     light: f32,
 ) {
+    let Some(frame) = &boss.plan.frame else {
+        return;
+    };
     let c = boss.pos;
-    let h = boss.plan.half_size;
-    // Liseré lumineux, doublé d'un second trait légèrement décalé.
-    gizmos.ellipse_2d(c, h, edge).resolution(64);
+    for q in frame.both_sides() {
+        gizmos.linestrip_2d([q[0], q[1], q[2], q[3], q[0]].map(|p| c + p), edge);
+    }
+    let (sides, r) = (frame.core_sides as u32, frame.core_radius);
+    let turn = t * 0.006;
+    polygon(gizmos, c, r, sides, turn, edge);
+    polygon(
+        gizmos,
+        c,
+        r * 0.55,
+        sides,
+        -turn * 2.0,
+        glow(accent, 3.0 * light),
+    );
     gizmos
-        .ellipse_2d(c, h * 0.62, glow(accent, 1.1 * light).with_alpha(0.3))
-        .resolution(48);
-
-    // Cœur : un noyau éclatant entouré d'anneaux qui s'élargissent.
-    let core = Vec2::new(h.x * 0.16, h.y * 0.3);
-    gizmos
-        .ellipse_2d(c, core, glow(accent, 4.0 * light))
-        .resolution(24);
-    gizmos
-        .ellipse_2d(c, core * 0.45, glow(Color::WHITE, 4.0))
-        .resolution(16);
+        .circle_2d(c, r * 0.22, glow(Color::WHITE, 4.0))
+        .resolution(12);
     for ring in 0..2 {
         let k = (t * 0.015 + ring as f32 * 0.5).fract();
-        gizmos
-            .ellipse_2d(
-                c,
-                core * (1.0 + k * 1.6),
-                glow(accent, 2.5).with_alpha(1.0 - k),
-            )
-            .resolution(28);
+        polygon(
+            gizmos,
+            c,
+            r * (0.3 + k * 0.9),
+            sides,
+            turn,
+            glow(accent, 2.5).with_alpha(1.0 - k),
+        );
     }
 }
 
