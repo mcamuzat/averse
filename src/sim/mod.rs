@@ -125,10 +125,16 @@ pub enum TitleRow {
     Difficulty,
     Levels,
     Firing,
+    Revenge,
 }
 
 impl TitleRow {
-    pub const ALL: [TitleRow; 3] = [TitleRow::Difficulty, TitleRow::Levels, TitleRow::Firing];
+    pub const ALL: [TitleRow; 4] = [
+        TitleRow::Difficulty,
+        TitleRow::Levels,
+        TitleRow::Firing,
+        TitleRow::Revenge,
+    ];
 
     fn shifted(self, step: i32) -> Self {
         let i = Self::ALL.iter().position(|&r| r == self).expect("recensé") as i32;
@@ -189,6 +195,36 @@ impl Firing {
         }
     }
 }
+
+/// Les tirs de vengeance, choisis sur l'écran titre : un ennemi abattu
+/// tire un dernier coup droit sur l'avion, ce qui oblige à bouger sans
+/// cesse.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Revenge {
+    #[default]
+    Off,
+    On,
+}
+
+impl Revenge {
+    pub fn label(self) -> &'static str {
+        match self {
+            Revenge::Off => "NON",
+            Revenge::On => "OUI",
+        }
+    }
+
+    pub fn toggled(self) -> Self {
+        match self {
+            Revenge::Off => Revenge::On,
+            Revenge::On => Revenge::Off,
+        }
+    }
+}
+
+/// Un tir de vengeance ne part pas d'un ennemi abattu trop près de l'avion :
+/// il serait impossible à éviter.
+pub const REVENGE_MIN_DISTANCE: f32 = 70.0;
 
 /// Le niveau de difficulté, choisi sur l'écran titre.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -547,6 +583,7 @@ pub struct Game {
     pub difficulty: Difficulty,
     pub levels: Levels,
     pub firing: Firing,
+    pub revenge: Revenge,
     /// Le fusil à rayon du boss, en mode sniper, tant qu'il se bat.
     raygun: Option<Runner>,
     pub title_row: TitleRow,
@@ -594,6 +631,7 @@ impl Game {
             difficulty: Difficulty::default(),
             levels: Levels::default(),
             firing: Firing::default(),
+            revenge: Revenge::default(),
             raygun: None,
             title_row: TitleRow::default(),
             run_seed: 0,
@@ -654,6 +692,7 @@ impl Game {
                     TitleRow::Difficulty => self.difficulty = self.difficulty.shifted(input.menu),
                     TitleRow::Levels => self.levels = self.levels.toggled(),
                     TitleRow::Firing => self.firing = self.firing.toggled(),
+                    TitleRow::Revenge => self.revenge = self.revenge.toggled(),
                 }
             }
             if input.start {
@@ -1229,7 +1268,7 @@ impl Game {
         if boss_hits > 0 {
             self.sounds.push(Sound::BossHit);
         }
-        self.collect_dead_enemies();
+        self.collect_dead_enemies(true);
         for event in boss_events {
             if self.boss.is_some() {
                 self.on_boss_event(event);
@@ -1237,7 +1276,9 @@ impl Game {
         }
     }
 
-    fn collect_dead_enemies(&mut self) {
+    /// Retire les ennemis abattus ; s'ils peuvent se venger (`avenged`),
+    /// leur dernier coup part.
+    fn collect_dead_enemies(&mut self, avenged: bool) {
         let mut i = 0;
         while i < self.enemies.len() {
             if self.enemies[i].hp > 0.0 {
@@ -1254,7 +1295,44 @@ impl Game {
             };
             self.sounds.push(Sound::Explosion(weight));
             self.explode(e.mover.pos, power, Source::Enemy(weight));
+            if avenged && self.revenge == Revenge::On {
+                self.avenge(e.mover.pos, weight);
+            }
         }
+    }
+
+    /// Le dernier coup d'un ennemi abattu, droit sur l'avion : un kunai
+    /// rapide, ou un rayon en mode sniper ; trois en éventail serré pour un
+    /// gros. Rien s'il meurt hors de l'écran ou trop près de l'avion.
+    fn avenge(&mut self, from: Vec2, weight: Size) {
+        let inside = from.x.abs() < HALF_W && from.y.abs() < HALF_H;
+        if !inside || from.distance(self.player.pos) < REVENGE_MIN_DISTANCE {
+            return;
+        }
+        let aim = aim_angle(from, self.player.pos);
+        let spread: &[f32] = match weight {
+            Size::Small | Size::Middle => &[0.0],
+            Size::Large => &[-9.0, 0.0, 9.0],
+        };
+        let shape = match self.firing {
+            Firing::Normal => Shape::Kunai,
+            Firing::Sniper => Shape::Ray,
+        };
+        let speed = 2.2 + self.rank() * 0.8;
+        let shots = spread
+            .iter()
+            .map(|&offset| {
+                let shot = Shot {
+                    mover: Mover::new(from, aim + offset, speed),
+                    runner: None,
+                    shape,
+                    tint: Some(Tint::White),
+                    hue_shift: 0.0,
+                };
+                (shot, Source::Enemy(weight))
+            })
+            .collect();
+        add_bullets(&mut self.bullets, shots);
     }
 
     /// Efface tous les projectiles ennemis, en étincelles.
@@ -1279,7 +1357,8 @@ impl Game {
                 e.hp -= BOMB_DAMAGE * 3.0;
             }
         }
-        self.collect_dead_enemies();
+        // Ceux que la bombe abat ne se vengent pas.
+        self.collect_dead_enemies(false);
         let event = self.boss.as_mut().and_then(|b| b.damage(BOMB_DAMAGE));
         if let Some(event) = event {
             self.on_boss_event(event);
@@ -1566,6 +1645,47 @@ mod tests {
                 ..Input::default()
             });
         }
+    }
+
+    #[test]
+    fn a_downed_enemy_takes_revenge_straight_at_the_plane() {
+        let dead = |size: Size, at: Vec2| {
+            let mut e = Enemy::flyer(size, at, Pattern::MoveHover, Pattern::SmallAimed, false);
+            e.hp = 0.0;
+            e
+        };
+        let mut g = playing();
+        g.player.pos = Vec2::new(-60.0, -250.0);
+        // Sans l'option : rien.
+        g.enemies = vec![dead(Size::Small, Vec2::new(40.0, 150.0))];
+        g.collect_dead_enemies(true);
+        assert!(g.bullets.is_empty());
+        g.revenge = Revenge::On;
+        g.enemies = vec![dead(Size::Small, Vec2::new(40.0, 150.0))];
+        g.collect_dead_enemies(true);
+        let [b] = g.bullets.as_slice() else {
+            panic!("un coup : {}", g.bullets.len());
+        };
+        assert_eq!(b.shape, Shape::Kunai);
+        let toward = (g.player.pos - b.mover.pos).normalize();
+        assert!(b.axis().dot(toward) > 0.999, "droit sur l'avion");
+        // Un gros : trois en éventail.
+        g.bullets.clear();
+        g.enemies = vec![dead(Size::Large, Vec2::new(40.0, 150.0))];
+        g.collect_dead_enemies(true);
+        assert_eq!(g.bullets.len(), 3);
+        // Trop près, ou abattu par la bombe : pas de vengeance.
+        g.bullets.clear();
+        g.enemies = vec![dead(Size::Small, g.player.pos + Vec2::new(0.0, 40.0))];
+        g.collect_dead_enemies(true);
+        g.enemies = vec![dead(Size::Small, Vec2::new(40.0, 150.0))];
+        g.collect_dead_enemies(false);
+        assert!(g.bullets.is_empty());
+        // En mode sniper, c'est un rayon.
+        g.firing = Firing::Sniper;
+        g.enemies = vec![dead(Size::Small, Vec2::new(40.0, 150.0))];
+        g.collect_dead_enemies(true);
+        assert_eq!(g.bullets[0].shape, Shape::Ray);
     }
 
     #[test]

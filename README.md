@@ -96,6 +96,12 @@ la suite (le second sur le refuge), les gros trois en éventail. Les boss
 gardent leurs attaques et y ajoutent des salves de rayons, sauf pendant les
 spell cards.
 
+**Les tirs de vengeance.** Une option de l'écran titre (« Tirs de
+vengeance : OUI ») : un ennemi abattu tire un dernier coup, droit sur
+l'avion (un kunai blanc et rapide, un rayon en mode sniper, trois en éventail
+pour un gros), ce qui oblige à bouger sans cesse. Pas de vengeance pour un
+ennemi abattu trop près de l'avion, ni pour ceux que la bombe emporte.
+
 **Le temps qui se distend.** Quand l'avion est dans le pétrin (une dizaine
 de projectiles tout près de lui, ou plus de 500 à l'écran), tout le jeu
 plonge un moment au ralenti, l'avion compris : le cadre bleuit, un anneau se
