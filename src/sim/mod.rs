@@ -3,6 +3,7 @@
 
 pub mod boss;
 pub mod enemy;
+pub mod hybrid;
 pub mod patterns;
 pub mod player;
 pub mod rng;

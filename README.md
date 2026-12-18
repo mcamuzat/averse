@@ -175,17 +175,34 @@ Parsec47. Ce dépôt en contient un interpréteur écrit de zéro (`src/bulletml
 et sa propre bibliothèque de motifs (`patterns/`) ; aucun code ni motif de
 ces jeux n'est repris.
 
-La bibliothèque compte 80 motifs : 4 trajectoires, 20 attaques de boss
+La bibliothèque compte 90 motifs : 4 trajectoires, 30 attaques de boss
 (éventail, rosace, pluie, éclat, fouet, croix, rideau, tourbillon, pli qui
 se fige puis se replie sur le joueur, graines qui se fendent, aiguilles,
 serpents, ailes rabattues par la pesanteur, treillis, éventail de lasers,
-balayage de lasers, hélice, chevrotine, moulinet, couronnes à brèche), les
+balayage de lasers, hélice, chevrotine, moulinet, couronnes à brèche,
+boules qui s'arrêtent puis repartent sur le joueur, spirale qui se fend,
+grain rabattu par le vent, anneaux contrariés, salve puis rideau, houle de
+bulles et de plombs, étoiles qui déroulent des lignes, kunaïs en crochet,
+filets qui serpentent, fleurs qui s'ouvrent en gerbes), les
 attaques signatures des monstres (marée de bulles du crabe, toile de
 l'araignée, souffle du dragon, chevrons de plumes de l'aigle, crachats de
 venin du serpent, battements d'ailes de la grue, coup d'éventail,
 écholocation de la chauve-souris, regard du sphinx), les 33 spell cards, les
 rayons du mode sniper, et les tirs des ennemis, tourelles
 et bateaux ; les petits ennemis tirent aussi de grosses boules lentes.
+
+**Les hybrides, à la Bulletsmorph.** Kenta Cho a aussi écrit
+[Bulletsmorph](https://www.asahi-net.or.jp/~cs8k-cyu/bulletml/bulletsmorph/index_e.html),
+qui crée des motifs en croisant des motifs existants, comme en
+programmation génétique. Averse reprend l'idée (pas le code,
+`src/bulletml/morph.rs`) : environ une attaque de tourelle de boss sur
+trois est un hybride né de deux attaques de la bibliothèque, l'une
+recevant un sous-arbre de l'autre (le plus souvent ses projectiles, sinon
+une de ses actions ou un de ses tirs). Bulletsmorph ne trie pas ses
+enfants, et des motifs impossibles finissent par y apparaître ; ici,
+chaque hybride est d'abord joué à blanc six secondes
+(`src/sim/hybrid.rs`) et n'est gardé que s'il tire encore à la fin, sans
+dépasser la densité de ses parents. Les lasers ne se croisent pas.
 
 **Formes de projectiles.** Une extension, que les autres interpréteurs
 ignorent : l'attribut `shape` d'un `<bullet>` choisit son allure et ce qui

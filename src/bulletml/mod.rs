@@ -3,6 +3,7 @@
 //! ([`expr`]) et exécution image par image ([`runner`]).
 
 pub mod expr;
+pub mod morph;
 pub mod parse;
 pub mod runner;
 

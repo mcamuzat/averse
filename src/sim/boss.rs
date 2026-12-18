@@ -15,9 +15,11 @@
 //! par les tourelles, puis une spell card écrite à la main (`spell`).
 
 use std::collections::VecDeque;
+use std::sync::Arc;
 
 use glam::Vec2;
 
+use super::hybrid::{Attack, HYBRID_CHANCE, breed};
 use super::patterns::Pattern;
 use super::rng::Rng;
 use super::spell::SpellCard;
@@ -34,7 +36,7 @@ pub const PHASE_PAUSE: u32 = 70;
 #[derive(Debug, Clone, PartialEq)]
 pub struct PhasePlan {
     /// Une attaque par groupe de tourelles (la paire gauche/droite).
-    pub attacks: Vec<Pattern>,
+    pub attacks: Vec<Attack>,
     /// Tourelle centrale, à l'avant du corps.
     pub center: Option<Pattern>,
     /// Une spell card remplace les attaques des tourelles.
@@ -429,9 +431,18 @@ impl BossPlan {
                                 .into_iter()
                                 .filter(|p| !(lasers && p.fires_lasers()))
                                 .collect();
+                            // Parfois un hybride, né de deux attaques sans
+                            // lasers, d'une graine à part : un seul tirage.
+                            if rng.unit() < HYBRID_CHANCE {
+                                let parents: Vec<Pattern> =
+                                    pool.iter().copied().filter(|p| !p.fires_lasers()).collect();
+                                if let Some(h) = breed(&mut Rng::new(rng.next_u64()), &parents) {
+                                    return Attack::Hybrid(Arc::new(h));
+                                }
+                            }
                             let attack = pick(rng, &pool);
                             lasers |= attack.fires_lasers();
-                            attack
+                            Attack::Pattern(attack)
                         })
                         .collect()
                 },
@@ -1288,7 +1299,12 @@ mod tests {
         // Les autres boss ne les reçoivent jamais.
         for p in plans(Biome::River, true) {
             for phase in &p.phases {
-                for a in phase.attacks.iter().chain(&phase.center) {
+                for a in phase
+                    .attacks
+                    .iter()
+                    .filter_map(Attack::pattern)
+                    .chain(phase.center)
+                {
                     assert!(!matches!(
                         a,
                         Pattern::BossBubbles | Pattern::BossWeb | Pattern::BossFlame
@@ -1306,7 +1322,8 @@ mod tests {
                     let lasers = phase
                         .attacks
                         .iter()
-                        .chain(&phase.center)
+                        .filter_map(Attack::pattern)
+                        .chain(phase.center)
                         .filter(|a| a.fires_lasers())
                         .count();
                     assert!(lasers <= 1, "{biome:?} : {lasers} attaques à lasers");
