@@ -75,10 +75,22 @@ pub enum Pattern {
     SniperDouble,
     SniperFan,
     SniperBoss,
+    BossCraneWings,
+    BossFanGust,
+    BossEcho,
+    BossSphinxGaze,
+    SpellFolds,
+    SpellMigration,
+    SpellAutumn,
+    SpellBlades,
+    SpellEcholocation,
+    SpellCave,
+    SpellRiddle,
+    SpellSandstorm,
 }
 
 impl Pattern {
-    pub const ALL: [Pattern; 68] = [
+    pub const ALL: [Pattern; 80] = [
         Pattern::MoveDive,
         Pattern::MoveSwoop,
         Pattern::MoveHover,
@@ -147,6 +159,18 @@ impl Pattern {
         Pattern::SniperDouble,
         Pattern::SniperFan,
         Pattern::SniperBoss,
+        Pattern::BossCraneWings,
+        Pattern::BossFanGust,
+        Pattern::BossEcho,
+        Pattern::BossSphinxGaze,
+        Pattern::SpellFolds,
+        Pattern::SpellMigration,
+        Pattern::SpellAutumn,
+        Pattern::SpellBlades,
+        Pattern::SpellEcholocation,
+        Pattern::SpellCave,
+        Pattern::SpellRiddle,
+        Pattern::SpellSandstorm,
     ];
 
     /// Les attaques que peut recevoir une tourelle de boss. Les attaques
@@ -184,6 +208,7 @@ impl Pattern {
                 | Pattern::BossLaserSweep
                 | Pattern::BossWeb
                 | Pattern::SpellStorm
+                | Pattern::BossSphinxGaze
         )
     }
 
@@ -272,6 +297,18 @@ impl Pattern {
             Pattern::SniperDouble => include_str!("../../patterns/sniper_double.xml"),
             Pattern::SniperFan => include_str!("../../patterns/sniper_fan.xml"),
             Pattern::SniperBoss => include_str!("../../patterns/sniper_boss.xml"),
+            Pattern::BossCraneWings => include_str!("../../patterns/boss_crane_wings.xml"),
+            Pattern::BossFanGust => include_str!("../../patterns/boss_fan_gust.xml"),
+            Pattern::BossEcho => include_str!("../../patterns/boss_echo.xml"),
+            Pattern::BossSphinxGaze => include_str!("../../patterns/boss_sphinx_gaze.xml"),
+            Pattern::SpellFolds => include_str!("../../patterns/spell_folds.xml"),
+            Pattern::SpellMigration => include_str!("../../patterns/spell_migration.xml"),
+            Pattern::SpellAutumn => include_str!("../../patterns/spell_autumn.xml"),
+            Pattern::SpellBlades => include_str!("../../patterns/spell_blades.xml"),
+            Pattern::SpellEcholocation => include_str!("../../patterns/spell_echolocation.xml"),
+            Pattern::SpellCave => include_str!("../../patterns/spell_cave.xml"),
+            Pattern::SpellRiddle => include_str!("../../patterns/spell_riddle.xml"),
+            Pattern::SpellSandstorm => include_str!("../../patterns/spell_sandstorm.xml"),
         }
     }
 

@@ -1,0 +1,30 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Coup d'éventail : un arc de grains large de 100° s'ouvre sur le
+     joueur, avec une brèche de 30° à trouver près de sa ligne de visée.
+     La brèche passe d'un côté à l'autre d'un coup sur l'autre. -->
+<action label="top">
+  <repeat><times>9999</times><action>
+    <!-- brèche juste à gauche de la visée -->
+    <fire><direction type="aim">-50</direction><speed>1.7+$rank*0.5</speed><bullet shape="rice" color="white"/></fire>
+    <repeat><times>3</times><action>
+      <fire><direction type="sequence">10</direction><speed type="sequence">0</speed><bullet shape="rice" color="white"/></fire>
+    </action></repeat>
+    <fire><direction type="aim">10</direction><speed>1.7+$rank*0.5</speed><bullet shape="rice" color="white"/></fire>
+    <repeat><times>4</times><action>
+      <fire><direction type="sequence">10</direction><speed type="sequence">0</speed><bullet shape="rice" color="white"/></fire>
+    </action></repeat>
+    <wait>62-$rank*14</wait>
+    <!-- brèche juste à droite de la visée -->
+    <fire><direction type="aim">-50</direction><speed>1.7+$rank*0.5</speed><bullet shape="rice" color="pink"/></fire>
+    <repeat><times>4</times><action>
+      <fire><direction type="sequence">10</direction><speed type="sequence">0</speed><bullet shape="rice" color="pink"/></fire>
+    </action></repeat>
+    <fire><direction type="aim">20</direction><speed>1.7+$rank*0.5</speed><bullet shape="rice" color="pink"/></fire>
+    <repeat><times>3</times><action>
+      <fire><direction type="sequence">10</direction><speed type="sequence">0</speed><bullet shape="rice" color="pink"/></fire>
+    </action></repeat>
+    <wait>62-$rank*14</wait>
+  </action></repeat>
+</action>
+</bulletml>

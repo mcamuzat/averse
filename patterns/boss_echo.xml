@@ -1,0 +1,19 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Écho : un anneau lent de plombs, ouvert face au joueur, s'étend ;
+     puis la chauve-souris « l'a trouvé » : deux flèches rapides, tirées à
+     quelques instants d'écart, visent sa position du moment. -->
+<action label="top">
+  <repeat><times>9999</times><action>
+    <fire><direction type="aim">34</direction><speed>0.9+$rank*0.2</speed><bullet shape="pellet" color="purple"/></fire>
+    <repeat><times>13</times><action>
+      <fire><direction type="sequence">22.5</direction><speed type="sequence">0</speed><bullet shape="pellet" color="purple"/></fire>
+    </action></repeat>
+    <wait>40</wait>
+    <fire><direction type="aim">0</direction><speed>2.1+$rank*0.5</speed><bullet shape="arrow" color="pink"/></fire>
+    <wait>9</wait>
+    <fire><direction type="aim">0</direction><speed>2.1+$rank*0.5</speed><bullet shape="arrow" color="pink"/></fire>
+    <wait>62-$rank*12</wait>
+  </action></repeat>
+</action>
+</bulletml>

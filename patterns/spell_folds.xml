@@ -1,0 +1,33 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Signe de la grue : Mille plis. Chaque aile plie des lignes de flèches
+     en zigzag : la flèche part de biais vers le centre, se replie vers
+     l'extérieur, puis se replie encore. En miroir, les deux ailes tissent
+     un treillis de trous en losange qui descend : on se glisse dans un
+     losange et on descend avec lui. Une bulle visée, de chaque aile, oblige
+     à changer de losange. -->
+<action label="top1">
+  <repeat><times>9999</times><action>
+    <fire><direction type="absolute">155</direction><bulletRef label="fold"><param>205</param><param>155</param></bulletRef></fire>
+    <wait>6</wait>
+    <fire><direction type="absolute">205</direction><bulletRef label="fold"><param>155</param><param>205</param></bulletRef></fire>
+    <wait>6</wait>
+  </action></repeat>
+</action>
+<bullet label="fold" shape="arrow" color="cyan">
+  <speed>1.5+$rank*0.3</speed>
+  <action>
+    <wait>34</wait>
+    <changeDirection><direction type="absolute">$1</direction><term>6</term></changeDirection>
+    <wait>46</wait>
+    <changeDirection><direction type="absolute">$2</direction><term>6</term></changeDirection>
+  </action>
+</bullet>
+<action label="top2">
+  <wait>50</wait>
+  <repeat><times>9999</times><action>
+    <fire><direction type="aim">0</direction><speed>1.0+$rank*0.3</speed><bullet shape="bubble" color="pink"/></fire>
+    <wait>80-$rank*15</wait>
+  </action></repeat>
+</action>
+</bulletml>

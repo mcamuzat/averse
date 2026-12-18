@@ -1,0 +1,33 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Signe du sphinx : Tempête de sable. Chaque aile souffle un flot de
+     plombs lents. Le vent change toutes les 4 secondes : il rabat d'abord
+     les deux flots vers le milieu (les bords sont sûrs), puis les écarte
+     vers les bords (le milieu devient sûr). Le plomb garde le vent de son
+     départ. Une grosse boule visée, de chaque aile, relance le joueur. -->
+<action label="top1">
+  <repeat><times>9999</times><action>
+    <repeat><times>30</times><action>
+      <fire><direction type="absolute">165+$rand*30</direction><bulletRef label="sand"><param>0.45</param></bulletRef></fire>
+      <wait>8-$rank*1.5</wait>
+    </action></repeat>
+    <repeat><times>30</times><action>
+      <fire><direction type="absolute">165+$rand*30</direction><bulletRef label="sand"><param>-0.45</param></bulletRef></fire>
+      <wait>8-$rank*1.5</wait>
+    </action></repeat>
+  </action></repeat>
+</action>
+<bullet label="sand" shape="pellet" color="yellow">
+  <speed>0.8+$rand*0.5</speed>
+  <action>
+    <accel><horizontal type="absolute">$1</horizontal><term>60</term></accel>
+  </action>
+</bullet>
+<action label="top2">
+  <wait>70</wait>
+  <repeat><times>9999</times><action>
+    <fire><direction type="aim">0</direction><speed>1.1+$rank*0.4</speed><bullet shape="big" color="orange"/></fire>
+    <wait>70-$rank*15</wait>
+  </action></repeat>
+</action>
+</bulletml>

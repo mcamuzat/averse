@@ -95,45 +95,150 @@ type NightOnly = (
 
 fn main() {
     let seed = seed();
-    App::new()
-        .add_plugins(DefaultPlugins.set(WindowPlugin {
-            primary_window: Some(Window {
-                title: "Averse".into(),
-                resolution: WindowResolution::new(WINDOW.x as u32, WINDOW.y as u32),
-                // Web : le jeu dessine dans le <canvas> de `web/index.html`
-                // et en prend toute la place.
-                #[cfg(target_arch = "wasm32")]
-                canvas: Some("#averse".into()),
-                #[cfg(target_arch = "wasm32")]
-                fit_canvas_to_parent: true,
-                ..default()
-            }),
+    let mut app = App::new();
+    app.add_plugins(DefaultPlugins.set(WindowPlugin {
+        primary_window: Some(Window {
+            title: "Averse".into(),
+            resolution: WindowResolution::new(WINDOW.x as u32, WINDOW.y as u32),
+            // Web : le jeu dessine dans le <canvas> de `web/index.html`
+            // et en prend toute la place.
+            #[cfg(target_arch = "wasm32")]
+            canvas: Some("#averse".into()),
+            #[cfg(target_arch = "wasm32")]
+            fit_canvas_to_parent: true,
             ..default()
-        }))
-        .insert_resource(ClearColor(render::BACKGROUND))
-        .insert_resource(Time::<Fixed>::from_hz(60.0))
-        .insert_resource(Sim(Game::new(seed)))
-        .init_resource::<MusicState>()
-        .init_resource::<Latch>()
-        .add_systems(Startup, (setup, paper::setup, night::setup, start_audio))
-        .add_systems(
-            Update,
-            (
-                latch_input,
-                toggle_fullscreen,
-                fit_screen,
-                paper::paint,
-                night::update,
-                draw,
-                update_text,
-                update_spell_text,
-                shake_camera,
-                music,
-                pace,
-            ),
-        )
-        .add_systems(FixedUpdate, step)
-        .run();
+        }),
+        ..default()
+    }))
+    .insert_resource(ClearColor(render::BACKGROUND))
+    .insert_resource(Time::<Fixed>::from_hz(60.0))
+    .insert_resource(Sim(Game::new(seed)))
+    .init_resource::<MusicState>()
+    .init_resource::<Latch>()
+    .add_systems(Startup, (setup, paper::setup, night::setup, start_audio))
+    .add_systems(
+        Update,
+        (
+            latch_input,
+            toggle_fullscreen,
+            fit_screen,
+            paper::paint,
+            night::update,
+            draw,
+            update_text,
+            update_spell_text,
+            shake_camera,
+            music,
+            pace,
+        ),
+    )
+    .add_systems(FixedUpdate, step);
+    #[cfg(not(target_arch = "wasm32"))]
+    snapshot::install(&mut app);
+    app.run();
+}
+
+/// Outil de développement : `AVERSE_SNAPSHOT=décor[:boss]:fichier.ppm`
+/// (par exemple `japon:Crane:/tmp/a.ppm`) lance une partie dans ce décor,
+/// avec ce grand boss en place, attend quatre secondes, enregistre l'écran
+/// en PPM et quitte. L'avion est invulnérable pendant ce temps.
+#[cfg(not(target_arch = "wasm32"))]
+mod snapshot {
+    use bevy::prelude::*;
+    use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured};
+
+    use averse::sim::boss::Form;
+    use averse::sim::terrain::Biome;
+
+    use crate::Sim;
+
+    #[derive(Resource)]
+    struct Snapshot {
+        path: String,
+        frames: i32,
+    }
+
+    const FORMS: [Form; 8] = [
+        Form::Machine,
+        Form::Ship,
+        Form::Train,
+        Form::Crab,
+        Form::Spider,
+        Form::Dragon,
+        Form::Eagle,
+        Form::Snake,
+    ];
+
+    pub fn install(app: &mut App) {
+        let Ok(spec) = std::env::var("AVERSE_SNAPSHOT") else {
+            return;
+        };
+        let parts: Vec<&str> = spec.split(':').collect();
+        let (biome, form, path) = match parts.as_slice() {
+            [b, path] => (*b, None, *path),
+            [b, f, path] => (*b, Some(*f), *path),
+            _ => panic!("AVERSE_SNAPSHOT=décor[:boss]:fichier.ppm"),
+        };
+        let biome = Biome::ALL
+            .into_iter()
+            .find(|b| b.label().to_lowercase() == biome.to_lowercase())
+            .unwrap_or_else(|| panic!("décor inconnu : {biome}"));
+        let form = form.map(|f| {
+            FORMS
+                .into_iter()
+                .find(|x| format!("{x:?}").eq_ignore_ascii_case(f))
+                .unwrap_or_else(|| panic!("boss inconnu : {f}"))
+        });
+        let mut sim = app.world_mut().resource_mut::<Sim>();
+        sim.0.staged(biome, form);
+        // Même cachée, la fenêtre doit continuer à produire des images.
+        app.insert_resource(bevy::winit::WinitSettings::continuous());
+        let mut windows = app
+            .world_mut()
+            .query_filtered::<&mut Window, With<bevy::window::PrimaryWindow>>();
+        for mut window in windows.iter_mut(app.world_mut()) {
+            window.present_mode = bevy::window::PresentMode::AutoNoVsync;
+        }
+        app.insert_resource(Snapshot {
+            path: path.to_string(),
+            frames: 240,
+        })
+        .add_systems(Update, tick);
+    }
+
+    fn tick(
+        mut commands: Commands,
+        mut snap: ResMut<Snapshot>,
+        mut sim: ResMut<Sim>,
+        mut exit: MessageWriter<AppExit>,
+    ) {
+        sim.0.player.grace = 10;
+        snap.frames -= 1;
+        if snap.frames == 0 {
+            let path = snap.path.clone();
+            commands
+                .spawn(Screenshot::primary_window())
+                .observe(move |shot: On<ScreenshotCaptured>| save(&shot.image, &path));
+        }
+        if snap.frames < -40 {
+            exit.write(AppExit::Success);
+        }
+    }
+
+    /// Un PPM binaire : l'en-tête, puis les pixels en RVB.
+    fn save(image: &Image, path: &str) {
+        let size = image.size();
+        let Some(data) = &image.data else {
+            return;
+        };
+        let bgra = format!("{:?}", image.texture_descriptor.format).starts_with("Bgra");
+        let mut out = format!("P6\n{} {}\n255\n", size.x, size.y).into_bytes();
+        for px in data.as_chunks::<4>().0 {
+            let (r, b) = if bgra { (px[2], px[0]) } else { (px[0], px[2]) };
+            out.extend_from_slice(&[r, px[1], b]);
+        }
+        std::fs::write(path, out).expect("capture enregistrée");
+    }
 }
 
 /// Graine de la partie, tirée de l'horloge.

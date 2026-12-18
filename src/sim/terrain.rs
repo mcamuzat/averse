@@ -32,6 +32,15 @@ pub enum Biome {
     Ice,
     Beach,
     Castle,
+    /// Un jardin japonais : une allée de gravier ratissé entre les mousses,
+    /// des toriis, des cerisiers, des lanternes et un mont enneigé.
+    Japan,
+    /// La jungle mexicaine : une rivière verte, une forêt serrée et des
+    /// pyramides à degrés.
+    Jungle,
+    /// L'Égypte : le Nil entre deux bandes vertes, le sable, les pyramides
+    /// et les obélisques.
+    Egypt,
 }
 
 /// Ce qui coule au milieu : de l'eau pour les bateaux, ou une route pour
@@ -43,7 +52,7 @@ pub enum Channel {
 }
 
 impl Biome {
-    pub const ALL: [Biome; 7] = [
+    pub const ALL: [Biome; 10] = [
         Biome::River,
         Biome::Forest,
         Biome::Village,
@@ -51,6 +60,9 @@ impl Biome {
         Biome::Ice,
         Biome::Beach,
         Biome::Castle,
+        Biome::Japan,
+        Biome::Jungle,
+        Biome::Egypt,
     ];
 
     pub fn label(self) -> &'static str {
@@ -62,13 +74,20 @@ impl Biome {
             Biome::Ice => "BANQUISE",
             Biome::Beach => "PLAGE",
             Biome::Castle => "CHÂTEAU",
+            Biome::Japan => "JAPON",
+            Biome::Jungle => "JUNGLE",
+            Biome::Egypt => "ÉGYPTE",
         }
     }
 
     pub fn channel(self) -> Channel {
         match self {
-            Biome::River | Biome::Ice | Biome::Beach => Channel::Water,
-            Biome::Forest | Biome::Village | Biome::Canyon | Biome::Castle => Channel::Road,
+            Biome::River | Biome::Ice | Biome::Beach | Biome::Jungle | Biome::Egypt => {
+                Channel::Water
+            }
+            Biome::Forest | Biome::Village | Biome::Canyon | Biome::Castle | Biome::Japan => {
+                Channel::Road
+            }
         }
     }
 
@@ -82,6 +101,9 @@ impl Biome {
             Biome::Village => 70.0,
             Biome::Canyon => 110.0,
             Biome::Castle => 120.0,
+            Biome::Japan => 90.0,
+            Biome::Jungle => 150.0,
+            Biome::Egypt => 130.0,
         }
     }
 }
@@ -199,6 +221,19 @@ impl Terrain {
                     spread: 30.0,
                 },
             ),
+            // L'allée du jardin serpente doucement.
+            Biome::Japan => self.road(
+                y,
+                Road {
+                    sway: 70.0,
+                    width: 90.0,
+                    spread: 50.0,
+                },
+            ),
+            // La jungle mange les rives : la rivière reste étroite.
+            Biome::Jungle => self.banks(self.land(1, y, 0.4) + 30.0, self.land(2, y, 0.4) + 30.0),
+            // Le Nil, entre deux larges bandes de terre et de sable.
+            Biome::Egypt => self.banks(self.land(1, y, 0.8) + 45.0, self.land(2, y, 0.8) + 45.0),
         }
     }
 

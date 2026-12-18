@@ -1,0 +1,26 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Grue de papier : battements d'ailes. Un battement lâche deux rangées
+     de kunai en V d'un côté du joueur, le suivant de l'autre côté ; entre
+     les deux rangées, et au centre, il reste un couloir. Tous les deux
+     battements, une étoile lente et visée. -->
+<action label="top">
+  <repeat><times>9999</times><action>
+    <actionRef label="beat"><param>-1</param></actionRef>
+    <wait>58-$rank*14</wait>
+    <actionRef label="beat"><param>1</param></actionRef>
+    <fire><direction type="aim">0</direction><speed>0.9+$rank*0.3</speed><bullet shape="star" color="white"/></fire>
+    <wait>58-$rank*14</wait>
+  </action></repeat>
+</action>
+<!-- $1 = -1 : aile gauche (rangées visées à -32° et -10°), 1 : aile droite. -->
+<action label="beat">
+  <fire><direction type="aim">$1*32</direction><speed>1.5+$rank*0.4</speed><bullet shape="kunai" color="cyan"/></fire>
+  <fire><direction type="aim">$1*10</direction><speed>1.5+$rank*0.4</speed><bullet shape="kunai" color="white"/></fire>
+  <repeat><times>3</times><action>
+    <wait>6</wait>
+    <fire><direction type="aim">$1*32</direction><speed>1.5+$rank*0.4</speed><bullet shape="kunai" color="cyan"/></fire>
+    <fire><direction type="aim">$1*10</direction><speed>1.5+$rank*0.4</speed><bullet shape="kunai" color="white"/></fire>
+  </action></repeat>
+</action>
+</bulletml>

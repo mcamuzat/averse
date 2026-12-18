@@ -1,0 +1,26 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Signe de la grue : Vol migrateur. Des étoiles filent en trois V
+     emboîtés, ouverts sur le joueur : chaque branche est visée à chaque
+     tir, elle se courbe donc derrière lui. Le creux du V (à 14° de la
+     visée) est sûr ; une formation lente alterne avec une rapide. -->
+<action label="top">
+  <repeat><times>9999</times><action>
+    <actionRef label="vee"><param>1.4+$rank*0.3</param></actionRef>
+    <wait>18</wait>
+    <actionRef label="vee"><param>2.1+$rank*0.4</param></actionRef>
+    <wait>18</wait>
+  </action></repeat>
+</action>
+<action label="vee">
+  <repeat><times>7</times><action>
+    <fire><direction type="aim">-14</direction><speed>$1</speed><bullet shape="star" color="white"/></fire>
+    <fire><direction type="aim">14</direction><speed>$1</speed><bullet shape="star" color="white"/></fire>
+    <fire><direction type="aim">-30</direction><speed>$1</speed><bullet shape="star" color="cyan"/></fire>
+    <fire><direction type="aim">30</direction><speed>$1</speed><bullet shape="star" color="cyan"/></fire>
+    <fire><direction type="aim">-46</direction><speed>$1</speed><bullet shape="star" color="blue"/></fire>
+    <fire><direction type="aim">46</direction><speed>$1</speed><bullet shape="star" color="blue"/></fire>
+    <wait>11</wait>
+  </action></repeat>
+</action>
+</bulletml>

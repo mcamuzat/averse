@@ -1,0 +1,60 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Signe de l'éventail : Brise d'automne. Deux éventails de feuilles
+     s'agitent lentement en sens contraire : l'un balaie de gauche à
+     droite pendant que l'autre revient. Chaque feuille ralentit puis
+     dérive du côté où souffle le balayage ; les feuilles sont espacées de
+     5°, on se faufile entre elles. Une feuille rapide, visée, relance
+     le joueur. -->
+<action label="top1">
+  <repeat><times>9999</times><action>
+    <fire><direction type="absolute">125</direction><bulletRef label="leaf_orange"><param>-0.5</param></bulletRef></fire>
+    <repeat><times>11</times><action>
+      <wait>8</wait>
+      <fire><direction type="sequence">5</direction><bulletRef label="leaf_red"><param>-0.5</param></bulletRef></fire>
+      <wait>8</wait>
+      <fire><direction type="sequence">5</direction><bulletRef label="leaf_orange"><param>-0.5</param></bulletRef></fire>
+    </action></repeat>
+    <wait>8</wait>
+    <fire><direction type="absolute">235</direction><bulletRef label="leaf_red"><param>0.5</param></bulletRef></fire>
+    <repeat><times>11</times><action>
+      <wait>8</wait>
+      <fire><direction type="sequence">-5</direction><bulletRef label="leaf_orange"><param>0.5</param></bulletRef></fire>
+      <wait>8</wait>
+      <fire><direction type="sequence">-5</direction><bulletRef label="leaf_red"><param>0.5</param></bulletRef></fire>
+    </action></repeat>
+    <wait>8</wait>
+  </action></repeat>
+</action>
+<action label="top2">
+  <repeat><times>9999</times><action>
+    <fire><direction type="absolute">235</direction><bulletRef label="leaf_yellow"><param>0.5</param></bulletRef></fire>
+    <repeat><times>22</times><action>
+      <wait>16</wait>
+      <fire><direction type="sequence">-5</direction><bulletRef label="leaf_yellow"><param>0.5</param></bulletRef></fire>
+    </action></repeat>
+    <wait>16</wait>
+    <fire><direction type="absolute">125</direction><bulletRef label="leaf_yellow"><param>-0.5</param></bulletRef></fire>
+    <repeat><times>22</times><action>
+      <wait>16</wait>
+      <fire><direction type="sequence">5</direction><bulletRef label="leaf_yellow"><param>-0.5</param></bulletRef></fire>
+    </action></repeat>
+    <wait>16</wait>
+  </action></repeat>
+</action>
+<action label="top3">
+  <wait>60</wait>
+  <repeat><times>9999</times><action>
+    <fire><direction type="aim">0</direction><speed>1.7+$rank*0.5</speed><bullet shape="rice" color="red"/></fire>
+    <wait>50-$rank*10</wait>
+  </action></repeat>
+</action>
+<bullet label="leaf_orange" shape="rice" color="orange"><speed>1.5+$rank*0.2</speed><actionRef label="drift"><param>$1</param></actionRef></bullet>
+<bullet label="leaf_red" shape="rice" color="red"><speed>1.5+$rank*0.2</speed><actionRef label="drift"><param>$1</param></actionRef></bullet>
+<bullet label="leaf_yellow" shape="rice" color="yellow"><speed>1.5+$rank*0.2</speed><actionRef label="drift"><param>$1</param></actionRef></bullet>
+<action label="drift">
+  <changeSpeed><speed>0.5</speed><term>60</term></changeSpeed>
+  <wait>20</wait>
+  <accel><horizontal type="absolute">$1</horizontal><term>90</term></accel>
+</action>
+</bulletml>

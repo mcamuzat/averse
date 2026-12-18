@@ -1,0 +1,29 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Regard du sphinx : deux lasers partent des yeux, à 20° de chaque côté
+     de la visée, et se croisent lentement sur la place du joueur pendant
+     l'avertissement : il faut en sortir par le côté avant l'allumage. Entre
+     deux regards, du sable lent tombe en pluie. -->
+<action label="top1">
+  <wait>40</wait>
+  <repeat><times>9999</times><action>
+    <fire><direction type="aim">-20</direction><bulletRef label="eye"><param>8</param></bulletRef></fire>
+    <fire><direction type="aim">20</direction><bulletRef label="eye"><param>-8</param></bulletRef></fire>
+    <wait>235-$rank*30</wait>
+  </action></repeat>
+</action>
+<bullet label="eye" shape="laser">
+  <speed>0</speed>
+  <action>
+    <changeDirection><direction type="aim">$1</direction><term>50</term></changeDirection>
+  </action>
+</bullet>
+<action label="top2">
+  <repeat><times>9999</times><action>
+    <fire><direction type="absolute">150+$rand*60</direction><speed>0.6+$rand*0.5</speed><bullet shape="pellet" color="yellow"/></fire>
+    <wait>15-$rank*3</wait>
+    <fire><direction type="absolute">150+$rand*60</direction><speed>0.6+$rand*0.5</speed><bullet shape="pellet" color="orange"/></fire>
+    <wait>15-$rank*3</wait>
+  </action></repeat>
+</action>
+</bulletml>

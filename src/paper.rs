@@ -120,6 +120,29 @@ fn palette(biome: Biome) -> Palette {
             edge: STONE,
             edge_width: 12.0,
         },
+        // Le gravier ratissé, clair ; la mousse ; une bordure de pierres.
+        Biome::Japan => Palette {
+            channel: Vec3::new(0.7, 0.68, 0.62),
+            ripple: 0.0,
+            land: Vec3::new(0.2, 0.33, 0.18),
+            edge: Vec3::new(0.42, 0.42, 0.4),
+            edge_width: 5.0,
+        },
+        Biome::Jungle => Palette {
+            channel: Vec3::new(0.12, 0.24, 0.17),
+            ripple: 0.05,
+            land: Vec3::new(0.08, 0.2, 0.09),
+            edge: Vec3::new(0.3, 0.24, 0.14),
+            edge_width: 5.0,
+        },
+        // Sur les rives du Nil, une bande verte cultivée, puis le sable.
+        Biome::Egypt => Palette {
+            channel: Vec3::new(0.08, 0.24, 0.38),
+            ripple: 0.06,
+            land: Vec3::new(0.82, 0.68, 0.42),
+            edge: Vec3::new(0.3, 0.48, 0.2),
+            edge_width: 16.0,
+        },
     }
 }
 
@@ -306,8 +329,13 @@ fn floes(f: &mut Facets, scroll: f32, t: f32) {
     }
 }
 
-/// Les marques de la route : la ligne blanche du village.
+/// Les marques de la route : la ligne blanche du village, ou les sillons
+/// du gravier ratissé au Japon.
 fn road_marks(f: &mut Facets, terrain: &Terrain, scroll: f32) {
+    if terrain.biome == Biome::Japan {
+        raked_gravel(f, terrain, scroll);
+        return;
+    }
     if terrain.biome != Biome::Village {
         return;
     }
@@ -325,6 +353,56 @@ fn road_marks(f: &mut Facets, terrain: &Terrain, scroll: f32) {
             ],
             Vec3::splat(0.8),
         );
+    }
+}
+
+/// Le gravier ratissé d'un jardin zen : des sillons qui suivent l'allée,
+/// et qui s'enroulent en cercles autour de quelques pierres.
+fn raked_gravel(f: &mut Facets, terrain: &Terrain, scroll: f32) {
+    const STEP: f32 = 12.0;
+    let groove = Vec3::new(0.56, 0.54, 0.5);
+    let k0 = ((scroll - HALF_H) / STEP).floor() as i32 - 1;
+    for k in k0..k0 + (2.0 * HALF_H / STEP) as i32 + 3 {
+        let (y0, y1) = (k as f32 * STEP, (k + 1) as f32 * STEP);
+        for lane in [-0.6, -0.2, 0.2, 0.6] {
+            let (x0, x1) = (terrain.river_x(lane, y0), terrain.river_x(lane, y1));
+            f.poly(
+                &[
+                    Vec2::new(x0 - 0.8, y0 - scroll),
+                    Vec2::new(x0 + 0.8, y0 - scroll),
+                    Vec2::new(x1 + 0.8, y1 - scroll),
+                    Vec2::new(x1 - 0.8, y1 - scroll),
+                ],
+                groove,
+            );
+        }
+    }
+    // Une pierre de temps en temps, cerclée de sillons.
+    const ROCK: f32 = 260.0;
+    let r0 = ((scroll - HALF_H) / ROCK).floor() as i32 - 1;
+    for r in r0..r0 + (2.0 * HALF_H / ROCK) as i32 + 3 {
+        let y = r as f32 * ROCK + hash(r, 3) * 100.0;
+        let lane = hash(r, 5) * 1.0 - 0.5;
+        let c = Vec2::new(terrain.river_x(lane, y), y - scroll);
+        for ring in [16.0, 11.0] {
+            cone(
+                f,
+                c,
+                ring,
+                16,
+                0.0,
+                groove * (if ring > 12.0 { 1.0 } else { 1.25 }),
+            );
+        }
+        cone(f, c, 7.0, 6, hash(r, 7) * TAU, Vec3::new(0.36, 0.35, 0.33));
+    }
+    // Des toriis enjambent l'allée.
+    const GATE: f32 = 340.0;
+    let g0 = ((scroll - HALF_H) / GATE).floor() as i32 - 1;
+    for g in g0..g0 + (2.0 * HALF_H / GATE) as i32 + 3 {
+        let y = g as f32 * GATE + 120.0;
+        let (left, right) = terrain.shores(y);
+        torii(f, left, right, y - scroll);
     }
 }
 
@@ -537,6 +615,72 @@ fn decorate(f: &mut Facets, biome: Biome, colors: &Palette, b: &Bank, t: f32) {
                 }
             }
         }
+        Biome::Japan => {
+            let at = |d: f32| b.at(b.width * d, 0.0);
+            let roll = b.hash(4);
+            if b.width > 50.0 && roll < 0.35 {
+                cherry(f, at(0.45), 9.0 + 4.0 * b.hash(5), b.hash(6) * TAU);
+            } else if b.width > 40.0 && roll < 0.45 {
+                lantern(f, at(0.75));
+            }
+            // Au loin, de temps en temps, un mont enneigé.
+            if b.side == 1 && b.k.rem_euclid(29) == 3 && b.width > 110.0 {
+                mountain(f, b.at(b.width * 0.35, 0.0), 32.0 + 10.0 * b.hash(9));
+            }
+        }
+        Biome::Jungle => {
+            // Une jungle serrée de feuillus et de palmiers.
+            let n = ((b.width - 10.0) / 17.0).max(0.0) as i32;
+            for j in 0..n {
+                let depth = 6.0 + j as f32 * 17.0 + 6.0 * b.hash(j);
+                let at = b.at(depth, 10.0 * b.hash(j + 30) - 5.0);
+                let r = 8.0 + 5.0 * b.hash(j + 60);
+                if b.hash(j + 90) < 0.3 {
+                    palm(f, at, r * 1.1, b.hash(j + 3) * TAU);
+                } else {
+                    let green = Vec3::new(0.1, 0.3 + 0.12 * b.hash(j + 7), 0.12);
+                    cone(f, at, r, 7, b.hash(j), green);
+                }
+            }
+            // Une pyramide à degrés, dans une clairière.
+            if (b.k + b.side * 5).rem_euclid(11) == 4 && b.width > 90.0 {
+                let r = (34.0 + 10.0 * b.hash(9)).min(b.width * 0.4);
+                step_pyramid(
+                    f,
+                    b.at(b.width * 0.45, 0.0),
+                    r,
+                    5,
+                    Vec3::new(0.62, 0.58, 0.46),
+                );
+            }
+        }
+        Biome::Egypt => {
+            // Des palmiers sur la bande verte, au bord de l'eau.
+            if b.hash(4) < 0.35 {
+                palm(
+                    f,
+                    Vec2::new(b.edge - 8.0 * b.toward, b.y + 6.0),
+                    8.0 + 3.0 * b.hash(5),
+                    b.hash(6) * TAU,
+                );
+            }
+            // Dans le désert, des pyramides et parfois un obélisque.
+            if (b.k + b.side * 4).rem_euclid(7) == 2 && b.width > 90.0 {
+                let r = (26.0 + 20.0 * b.hash(7)).min(b.width * 0.4);
+                let at = b.at(b.width * 0.35, 0.0);
+                // Son ombre portée sur le sable, puis la pierre claire.
+                pyramid(
+                    f,
+                    at + Vec2::new(r * 0.35, -r * 0.35),
+                    r,
+                    TAU / 8.0,
+                    DARK * 2.6,
+                );
+                pyramid(f, at, r, TAU / 8.0, Vec3::new(1.0, 0.9, 0.66));
+            } else if (b.k + b.side * 4).rem_euclid(7) == 5 && b.width > 60.0 && b.hash(8) < 0.5 {
+                obelisk(f, b.at(b.width * 0.4, 0.0));
+            }
+        }
         Biome::Castle => {
             // Le chemin de ronde, crénelé côté cour.
             let wall = colors.edge_width;
@@ -608,6 +752,92 @@ fn house(f: &mut Facets, c: Vec2, half: Vec2, roof: Vec3, along: bool) {
         &rect(c + half * Vec2::new(0.45, 0.4), Vec2::splat(2.2)),
         DARK * 2.0,
     );
+}
+
+/// Un torii vu de haut, qui enjambe l'allée de `left` à `right` : son
+/// ombre, la grande poutre rouge pliée en long qui déborde, la poutre
+/// noire au-dessus, et les deux poteaux au bord de l'allée.
+fn torii(f: &mut Facets, left: f32, right: f32, y: f32) {
+    let red = Vec3::new(0.8, 0.2, 0.13);
+    let span = |f: &mut Facets, x0: f32, x1: f32, y0: f32, y1: f32, rgb: Vec3| {
+        f.poly(
+            &[
+                Vec2::new(x0, y0),
+                Vec2::new(x1, y0),
+                Vec2::new(x1, y1),
+                Vec2::new(x0, y1),
+            ],
+            rgb,
+        );
+    };
+    let (x0, x1) = (left - 10.0, right + 10.0);
+    span(f, x0 + 4.0, x1 + 4.0, y - 9.0, y - 3.0, DARK * 1.2);
+    span(f, x0, x1, y - 2.0, y + 2.5, red * shade(Vec2::Y));
+    span(f, x0, x1, y - 6.0, y - 2.0, red * shade(Vec2::NEG_Y));
+    span(f, x0 + 6.0, x1 - 6.0, y + 4.0, y + 6.5, Vec3::splat(0.12));
+    for x in [left + 4.0, right - 4.0] {
+        cone(f, Vec2::new(x, y - 1.0), 4.0, 8, 0.0, red * 0.75);
+    }
+}
+
+/// Un cerisier en fleurs : une boule rose plissée.
+fn cherry(f: &mut Facets, c: Vec2, r: f32, turn: f32) {
+    cone(f, c, r, 9, turn, Vec3::new(0.95, 0.66, 0.74));
+    cone(
+        f,
+        c + Vec2::new(-r * 0.2, r * 0.2),
+        r * 0.5,
+        6,
+        -turn,
+        Vec3::new(1.0, 0.82, 0.86),
+    );
+}
+
+/// Une lanterne de pierre : un toit carré et sa pointe.
+fn lantern(f: &mut Facets, c: Vec2) {
+    pyramid(f, c, 6.0, 0.0, STONE * 0.9);
+    cone(f, c, 2.0, 4, TAU / 8.0, Vec3::new(1.0, 0.85, 0.5));
+}
+
+/// Un mont enneigé vu de haut : un grand cône sombre au sommet blanc.
+fn mountain(f: &mut Facets, c: Vec2, r: f32) {
+    cone(f, c, r, 9, 0.3, Vec3::new(0.33, 0.36, 0.44));
+    cone(f, c, r * 0.4, 9, 0.3, SNOW);
+}
+
+/// Une pyramide à degrés : des carrés empilés, chacun un peu plus petit,
+/// et l'escalier qui monte au temple.
+fn step_pyramid(f: &mut Facets, c: Vec2, r: f32, steps: usize, stone: Vec3) {
+    for s in 0..steps {
+        let k = 1.0 - s as f32 / steps as f32;
+        pyramid(f, c, r * k, TAU / 8.0, stone * (0.85 + 0.1 * s as f32));
+    }
+    let stair = r * 0.18;
+    f.poly(
+        &[
+            c + Vec2::new(-stair, -r * 0.7),
+            c + Vec2::new(stair, -r * 0.7),
+            c + Vec2::new(stair, 0.0),
+            c + Vec2::new(-stair, 0.0),
+        ],
+        stone * 0.65,
+    );
+    cone(f, c, r * 0.22, 4, TAU / 8.0, Vec3::new(0.7, 0.3, 0.2));
+}
+
+/// Un obélisque vu de haut : un fût carré et son pyramidion doré.
+fn obelisk(f: &mut Facets, c: Vec2) {
+    f.poly(
+        &[
+            c + Vec2::new(2.0, -2.0),
+            c + Vec2::new(24.0, -6.0),
+            c + Vec2::new(24.0, 0.0),
+            c + Vec2::new(2.0, 2.0),
+        ],
+        DARK * 1.5,
+    );
+    pyramid(f, c, 5.0, TAU / 8.0, Vec3::new(0.8, 0.66, 0.42));
+    pyramid(f, c, 2.0, TAU / 8.0, Vec3::new(1.0, 0.85, 0.35));
 }
 
 /// Un palmier vu de haut : cinq palmes pliées autour du tronc.

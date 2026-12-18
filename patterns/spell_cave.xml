@@ -1,0 +1,36 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Signe de la chauve-souris : Nuit de la caverne (dans le noir). Des
+     essaims de quatre plombs descendent lentement en zigzag : toutes les
+     20 images ils virent de 80° à gauche, puis à droite. Un essaim sur
+     deux est lâché droit sur le joueur. Tout est lent pour qu'on voie
+     arriver les ailes ; on lit le battement pour passer entre deux
+     virages. -->
+<action label="top">
+  <repeat><times>9999</times><action>
+    <actionRef label="swarm"><param>$rand*40-20</param><param>-1</param></actionRef>
+    <wait>20</wait>
+    <fire><direction type="absolute">180+$rand*50-25</direction><speed>0.9</speed><bulletRef label="bat"><param>1</param></bulletRef></fire>
+    <fire><direction type="sequence">9</direction><speed>0.9</speed><bulletRef label="bat"><param>1</param></bulletRef></fire>
+    <fire><direction type="sequence">9</direction><speed>0.9</speed><bulletRef label="bat"><param>1</param></bulletRef></fire>
+    <fire><direction type="sequence">9</direction><speed>0.9</speed><bulletRef label="bat"><param>1</param></bulletRef></fire>
+    <wait>19-$rank*3</wait>
+  </action></repeat>
+</action>
+<action label="swarm">
+  <fire><direction type="aim">$1-14</direction><speed>1.0+$rank*0.15</speed><bulletRef label="bat"><param>$2</param></bulletRef></fire>
+  <fire><direction type="sequence">9</direction><speed>1.0+$rank*0.15</speed><bulletRef label="bat"><param>$2</param></bulletRef></fire>
+  <fire><direction type="sequence">9</direction><speed>1.0+$rank*0.15</speed><bulletRef label="bat"><param>$2</param></bulletRef></fire>
+  <fire><direction type="sequence">9</direction><speed>1.0+$rank*0.15</speed><bulletRef label="bat"><param>$2</param></bulletRef></fire>
+</action>
+<bullet label="bat" shape="pellet" color="purple">
+  <action>
+    <repeat><times>9</times><action>
+      <wait>20</wait>
+      <changeDirection><direction type="relative">$1*80</direction><term>8</term></changeDirection>
+      <wait>20</wait>
+      <changeDirection><direction type="relative">$1*-80</direction><term>8</term></changeDirection>
+    </action></repeat>
+  </action>
+</bullet>
+</bulletml>

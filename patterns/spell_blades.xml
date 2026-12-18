@@ -1,0 +1,31 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Signe de l'éventail : Danse des lames. Chaque aile ouvre un éventail
+     de cinq kunai qui tourne d'une volée à l'autre, lentement, de bas en
+     haut puis de haut en bas ; en miroir, les deux éventails se croisent
+     au milieu. Entre deux lames il y a 22° : on suit le couloir qui
+     tourne. -->
+<action label="top">
+  <fire><direction type="absolute">70</direction><speed>1.6+$rank*0.4</speed><bullet shape="kunai" color="white"/></fire>
+  <repeat><times>4</times><action>
+    <fire><direction type="sequence">22</direction><speed type="sequence">0</speed><bullet shape="kunai" color="cyan"/></fire>
+  </action></repeat>
+  <wait>21</wait>
+  <repeat><times>9999</times><action>
+    <repeat><times>11</times><action>
+      <fire><direction type="sequence">-79</direction><speed>1.6+$rank*0.4</speed><bullet shape="kunai" color="white"/></fire>
+      <repeat><times>4</times><action>
+        <fire><direction type="sequence">22</direction><speed type="sequence">0</speed><bullet shape="kunai" color="cyan"/></fire>
+      </action></repeat>
+      <wait>21</wait>
+    </action></repeat>
+    <repeat><times>11</times><action>
+      <fire><direction type="sequence">-97</direction><speed>1.6+$rank*0.4</speed><bullet shape="kunai" color="white"/></fire>
+      <repeat><times>4</times><action>
+        <fire><direction type="sequence">22</direction><speed type="sequence">0</speed><bullet shape="kunai" color="cyan"/></fire>
+      </action></repeat>
+      <wait>21</wait>
+    </action></repeat>
+  </action></repeat>
+</action>
+</bulletml>

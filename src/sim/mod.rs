@@ -20,7 +20,7 @@ use player::{GRAZE, HITBOX, Player, PlayerShot, ShotKind};
 use rng::Rng;
 use spell::SpellCard;
 use stage::{INTRO_FRAMES, Section, StagePlan, WAVE_FRAMES};
-use terrain::SCROLL;
+use terrain::{Biome, SCROLL};
 
 /// Demi-dimensions de l'aire de jeu ; l'origine est au centre.
 pub const HALF_W: f32 = 240.0;
@@ -657,6 +657,25 @@ impl Game {
             title_row: TitleRow::default(),
             run_seed: 0,
             rng: Rng::new(seed),
+        }
+    }
+
+    /// Outil de développement (captures d'écran) : une partie au niveau 3
+    /// dans le décor demandé, et, si on le demande, un grand boss de cette
+    /// forme déjà en place.
+    pub fn staged(&mut self, biome: Biome, form: Option<Form>) {
+        self.start(3);
+        self.plan.terrain = terrain::Terrain::new(self.run_seed, biome);
+        if let Some(form) = form {
+            let plan = (1..5000)
+                .map(|seed| boss::BossPlan::generate(&mut Rng::new(seed), 3, true, biome, &[]))
+                .find(|p| p.form == form);
+            if let Some(plan) = plan {
+                let mut boss = Boss::new(plan);
+                boss.entering = false;
+                boss.pos.y = HALF_H * 0.5;
+                self.boss = Some(boss);
+            }
         }
     }
 
