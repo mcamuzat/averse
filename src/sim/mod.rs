@@ -33,13 +33,31 @@ pub const BULLET_RADIUS: f32 = 4.0;
 /// Au-delà, les nouveaux projectiles sont ignorés (garde-fou).
 pub const MAX_BULLETS: usize = 3_000;
 
-/// Le ralentissement voulu, idée reprise des jeux de Kenta Cho : quand
-/// l'écran se remplit, tout le jeu ralentit, l'avion compris, comme une
-/// vieille borne qui peine. Il commence à `SLOWDOWN_FROM` projectiles et
-/// atteint `SLOWEST` (la moitié de la vitesse) à `SLOWDOWN_FULL`.
-pub const SLOWDOWN_FROM: f32 = 70.0;
-pub const SLOWDOWN_FULL: f32 = 220.0;
-pub const SLOWEST: f32 = 0.5;
+/// Le temps qui se distend : quand l'avion est dans le pétrin, tout le
+/// jeu plonge un moment au ralenti, l'avion compris, le temps d'y voir
+/// clair. Le pétrin, c'est `DANGER_COUNT` projectiles à moins de
+/// `DANGER_RADIUS` de l'avion, ou un écran saturé de `CROWDED_SCREEN`
+/// projectiles (les lasers ne comptent pas).
+pub const DANGER_RADIUS: f32 = 60.0;
+pub const DANGER_COUNT: usize = 10;
+pub const CROWDED_SCREEN: usize = 500;
+/// La vitesse au plus fort du ralenti.
+pub const DILATED_SPEED: f32 = 0.35;
+/// La durée du ralenti, en images de jeu (un peu plus de 2 s réelles à
+/// cette vitesse), puis la recharge avant le prochain (4 s).
+pub const DILATION_FRAMES: u32 = 45;
+pub const DILATION_COOLDOWN: u32 = 240;
+
+/// Où en est le temps qui se distend.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Dilation {
+    /// Prêt à se déclencher.
+    Ready,
+    /// Au ralenti, encore `left` images.
+    On { left: u32 },
+    /// Le prochain ralenti dans `left` images.
+    Recharging { left: u32 },
+}
 const GRAZE_SCORE: u64 = 50;
 /// Dégâts par image d'une bombe sur ce qui est à l'écran.
 const BOMB_DAMAGE: f32 = 0.35;
@@ -329,6 +347,8 @@ pub enum Sound {
     StageClear,
     /// Une spell card est déclarée.
     SpellCard,
+    /// Le temps se distend.
+    Dilation,
     /// Une spell card capturée : sans perdre de vie ni bomber.
     SpellCaptured,
     ExtraLife,
@@ -477,9 +497,10 @@ pub struct Game {
     /// Le rayon net de ce que voit l'avion dans la nuit.
     pub sight: f32,
     pub frame: u64,
-    /// La vitesse du jeu, de `SLOWEST` à 1 : la boucle cadence la
+    /// La vitesse du jeu, de `DILATED_SPEED` à 1 : la boucle cadence la
     /// simulation à 60 images par seconde fois cette vitesse.
     pub speed: f32,
+    pub dilation: Dilation,
     pub difficulty: Difficulty,
     pub levels: Levels,
     pub title_row: TitleRow,
@@ -523,6 +544,7 @@ impl Game {
             sight: NIGHT_SIGHT,
             frame: 0,
             speed: 1.0,
+            dilation: Dilation::Ready,
             difficulty: Difficulty::default(),
             levels: Levels::default(),
             title_row: TitleRow::default(),
@@ -572,7 +594,7 @@ impl Game {
         self.frame += 1;
         self.sounds.clear();
         self.update_effects();
-        self.update_speed();
+        self.update_dilation();
         if let Mode::Continue { frames } = self.mode {
             self.step_continue(frames, input);
             return;
@@ -1295,26 +1317,45 @@ impl Game {
         self.shake = (self.shake + 1.2 * power).min(MAX_SHAKE);
     }
 
-    /// Étincelles, ondes de choc, tremblement et explosions en attente :
-    /// tout continue même hors partie, pour finir les explosions en cours.
-    /// Le ralentissement suit le nombre de projectiles en douceur : il
-    /// s'installe en une demi-seconde environ, et repart de même. Les
-    /// lasers ne comptent pas, et une spell card se joue à pleine vitesse :
-    /// écrite à la main pour être apprise, elle ne ralentit pas.
-    fn update_speed(&mut self) {
-        let crowd = if self.mode == Mode::Playing && self.spell.is_none() {
-            self.bullets
-                .iter()
-                .filter(|b| b.shape != Shape::Laser)
-                .count() as f32
-        } else {
-            0.0
-        };
-        let k = ((crowd - SLOWDOWN_FROM) / (SLOWDOWN_FULL - SLOWDOWN_FROM)).clamp(0.0, 1.0);
-        let target = 1.0 - (1.0 - SLOWEST) * k;
-        self.speed += (target - self.speed) * 0.06;
+    /// L'avion est-il dans le pétrin ?
+    fn in_trouble(&self) -> bool {
+        let bullets = self.bullets.iter().filter(|b| b.shape != Shape::Laser);
+        let near = bullets
+            .clone()
+            .filter(|b| b.mover.pos.distance(self.player.pos) < DANGER_RADIUS)
+            .count();
+        near >= DANGER_COUNT || bullets.count() >= CROWDED_SCREEN
     }
 
+    /// Le temps qui se distend : il plonge vite au ralenti, s'y tient, puis
+    /// revient en douceur. Une spell card, écrite pour être apprise, se
+    /// joue toujours à pleine vitesse.
+    fn update_dilation(&mut self) {
+        let calm = self.mode != Mode::Playing || self.paused || self.spell.is_some();
+        self.dilation = match self.dilation {
+            Dilation::Ready if !calm && self.in_trouble() => {
+                self.sounds.push(Sound::Dilation);
+                Dilation::On {
+                    left: DILATION_FRAMES,
+                }
+            }
+            Dilation::Ready => Dilation::Ready,
+            Dilation::On { left } if left == 0 || calm => Dilation::Recharging {
+                left: DILATION_COOLDOWN,
+            },
+            Dilation::On { left } => Dilation::On { left: left - 1 },
+            Dilation::Recharging { left: 0 } => Dilation::Ready,
+            Dilation::Recharging { left } => Dilation::Recharging { left: left - 1 },
+        };
+        let (target, rate) = match self.dilation {
+            Dilation::On { .. } => (DILATED_SPEED, 0.25),
+            Dilation::Ready | Dilation::Recharging { .. } => (1.0, 0.04),
+        };
+        self.speed += (target - self.speed) * rate;
+    }
+
+    /// Étincelles, ondes de choc, tremblement et explosions en attente :
+    /// tout continue même hors partie, pour finir les explosions en cours.
     fn update_effects(&mut self) {
         for s in &mut self.sparks {
             s.pos += s.vel;
@@ -1843,7 +1884,8 @@ mod tests {
             let mut bullets = [0usize; stage::SECTIONS];
             // Aux boss, hors spell cards : images, images ralenties,
             // vitesse la plus basse.
-            let (mut fight, mut slowed, mut slowest) = (0u32, 0u32, 1.0f32);
+            let (mut fight, mut slowed, mut triggers) = (0u32, 0u32, 0u32);
+            let mut peak = 0usize;
             while g.plan.number == number && g.frame < 60 * 60 * 12 {
                 g.player.grace = 10;
                 let target = g
@@ -1868,10 +1910,11 @@ mod tests {
                 });
                 frames[section] += 1;
                 bullets[section] += g.bullets.len();
+                peak = peak.max(g.bullets.len());
                 if g.boss.is_some() && g.spell.is_none() {
                     fight += 1;
                     slowed += u32::from(g.speed < 0.9);
-                    slowest = slowest.min(g.speed);
+                    triggers += u32::from(g.sounds.contains(&Sound::Dilation));
                 }
             }
             let secs = |s: usize| frames[s] as f32 / 60.0;
@@ -1881,12 +1924,13 @@ mod tests {
                 .collect();
             println!(
                 "niv {number} : intermédiaire {:>5.1} s, grand boss {:>5.1} s, projectiles {density:?}, score {}, \
-                 attaques de boss ralenties {} %, vitesse min {slowest:.2}",
+                 attaques de boss ralenties {} %, {triggers} ralentis",
                 secs(stage::MID_BOSS_SECTION),
                 secs(stage::BOSS_SECTION),
                 g.score,
                 slowed * 100 / fight.max(1)
             );
+            println!("  pic de projectiles à l'écran : {peak}");
         }
     }
 
@@ -1918,7 +1962,7 @@ mod tests {
             b.damage(b.hp);
             b.pause = 0;
             g.boss = Some(b);
-            let (mut total, mut slowest, mut slowed) = (0, 1.0f32, 0);
+            let mut total = 0;
             for _ in 0..1200 {
                 g.player.grace = 10;
                 g.step(&Input::default());
@@ -1926,24 +1970,15 @@ mod tests {
                     b.hp = 1e9;
                 }
                 total += g.bullets.len();
-                slowest = slowest.min(g.speed);
-                slowed += usize::from(g.speed < 0.9);
             }
-            println!(
-                "{:<40} {:>5} projectiles, vitesse min {slowest:.2}, ralenti {:>3} %",
-                card.name(),
-                total / 1200,
-                slowed * 100 / 1200
-            );
+            println!("{:<40} {:>5}", card.name(), total / 1200);
         }
     }
 
-    #[test]
-    fn a_crowded_screen_slows_the_game_down_then_it_recovers() {
-        let mut g = playing();
-        // Un projectile immobile en haut de l'écran, loin de l'avion.
-        let still = Bullet {
-            mover: Mover::new(Vec2::new(0.0, 250.0), 180.0, 0.0),
+    /// Un projectile immobile, posé là.
+    fn still_bullet(at: Vec2) -> Bullet {
+        Bullet {
+            mover: Mover::new(at, 180.0, 0.0),
             runner: None,
             source: Source::Boss,
             grazed: false,
@@ -1951,30 +1986,61 @@ mod tests {
             tint: None,
             hue_shift: 0.0,
             age: 0,
+        }
+    }
+
+    #[test]
+    fn time_stretches_when_the_plane_is_in_trouble_then_recharges() {
+        let mut g = playing();
+        let crowd = |g: &Game, near: usize, far: usize| {
+            let around = (0..near)
+                .map(|k| g.player.pos + Vec2::from_angle(k as f32) * (20.0 + k as f32 * 2.0));
+            let away = (0..far).map(|k| Vec2::new(-200.0 + (k % 40) as f32 * 10.0, 200.0));
+            around.chain(away).map(still_bullet).collect::<Vec<_>>()
         };
+        let run = |g: &mut Game, near: usize, far: usize, frames: u32| {
+            for _ in 0..frames {
+                g.player.grace = 10;
+                g.bullets = crowd(g, near, far);
+                g.step(&Input::default());
+            }
+        };
+        // Beaucoup de projectiles, mais loin : rien.
+        run(&mut g, 3, 400, 60);
+        assert_eq!(g.dilation, Dilation::Ready);
         assert_eq!(g.speed, 1.0);
-        for _ in 0..200 {
-            g.player.grace = 10;
-            g.bullets = vec![still.clone(); 400];
-            g.step(&Input::default());
+        // Serré de près : le temps plonge.
+        run(&mut g, DANGER_COUNT, 0, 1);
+        assert!(g.sounds.contains(&Sound::Dilation));
+        run(&mut g, DANGER_COUNT, 0, 20);
+        assert!(g.speed < DILATED_SPEED + 0.02, "{}", g.speed);
+        // Il ne dure qu'un moment, puis se recharge même si le danger reste.
+        run(&mut g, DANGER_COUNT, 0, DILATION_FRAMES + 60);
+        assert!(matches!(g.dilation, Dilation::Recharging { .. }));
+        assert!(g.speed > 0.9, "{}", g.speed);
+        // Rechargé, il revient si le danger est toujours là.
+        let mut waited = 0;
+        while !matches!(g.dilation, Dilation::On { .. }) && waited <= DILATION_COOLDOWN {
+            run(&mut g, DANGER_COUNT, 0, 1);
+            waited += 1;
         }
-        assert!((g.speed - SLOWEST).abs() < 0.01, "{}", g.speed);
-        for _ in 0..200 {
-            g.bullets.clear();
-            g.step(&Input::default());
-        }
-        assert!(g.speed > 0.99, "{}", g.speed);
-        // Une spell card se joue à pleine vitesse, même chargée.
-        for _ in 0..200 {
+        assert!(matches!(g.dilation, Dilation::On { .. }));
+        // Un écran saturé suffit aussi.
+        let mut g = playing();
+        run(&mut g, 0, CROWDED_SCREEN, 1);
+        assert!(matches!(g.dilation, Dilation::On { .. }));
+        // Jamais pendant une spell card.
+        let mut g = playing();
+        for _ in 0..100 {
             g.player.grace = 10;
-            g.bullets = vec![still.clone(); 400];
+            g.bullets = crowd(&g, DANGER_COUNT * 2, CROWDED_SCREEN);
             g.spell = Some(SpellState {
                 card: SpellCard::PaperBoomerangs,
                 clean: true,
             });
             g.step(&Input::default());
         }
-        assert!(g.speed > 0.99, "{}", g.speed);
+        assert_eq!(g.dilation, Dilation::Ready);
     }
 
     #[test]

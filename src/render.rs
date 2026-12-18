@@ -12,8 +12,8 @@ use averse::sim::boss::{Boss, Form, Lunge};
 use averse::sim::enemy::{Enemy, Size, Unit};
 use averse::sim::player::{BOMB_FRAMES, GRAZE, HITBOX, ShotKind};
 use averse::sim::{
-    BULLET_RADIUS, Blast, Bullet, Game, HALF_H, HALF_W, LASER_HALF_WIDTH, LASER_LENGTH, LaserPhase,
-    Mode, Source,
+    BULLET_RADIUS, Blast, Bullet, DANGER_RADIUS, DILATED_SPEED, DILATION_FRAMES, Dilation, Game,
+    HALF_H, HALF_W, LASER_HALF_WIDTH, LASER_LENGTH, LaserPhase, Mode, Source,
 };
 
 pub const BACKGROUND: Color = Color::srgb(0.02, 0.02, 0.05);
@@ -116,6 +116,7 @@ pub fn draw_scene(gizmos: &mut Gizmos, game: &Game) {
     if game.mode == Mode::Playing {
         draw_player(gizmos, game);
     }
+    draw_dilation(gizmos, game, t);
     draw_locks(gizmos, game, t);
     for s in &game.shots {
         if !inside(s.pos, -4.0) {
@@ -360,6 +361,37 @@ pub fn player_shown(game: &Game) -> bool {
 
 /// L'avion lui-même est en papier (`paper`) ; ici, le point blanc, seule
 /// partie touchable, et ce qui l'entoure.
+/// Le temps qui se distend : le cadre bleuit, un anneau se referme sur
+/// l'avion puis reste autour de lui, à la distance du danger.
+fn draw_dilation(gizmos: &mut Gizmos, game: &Game, t: f32) {
+    let k = ((1.0 - game.speed) / (1.0 - DILATED_SPEED)).clamp(0.0, 1.0);
+    if k < 0.02 {
+        return;
+    }
+    let blue = Color::srgb(0.45, 0.75, 1.0);
+    let breath = 0.8 + 0.2 * (t * 0.1).sin();
+    for inset in [0.0, 3.0, 6.0] {
+        gizmos.rect_2d(
+            Isometry2d::IDENTITY,
+            Vec2::new(HALF_W, HALF_H) * 2.0 - inset * 2.0,
+            glow(blue, 1.6).with_alpha(k * breath * (1.0 - inset / 9.0)),
+        );
+    }
+    let c = game.player.pos;
+    // L'anneau se referme pendant les premières images du ralenti.
+    let closing = match game.dilation {
+        Dilation::On { left } => (left as f32 - (DILATION_FRAMES - 12) as f32).max(0.0) / 12.0,
+        Dilation::Ready | Dilation::Recharging { .. } => 0.0,
+    };
+    let r = DANGER_RADIUS * (1.0 + closing * 3.0);
+    gizmos
+        .circle_2d(c, r, glow(blue, 1.4).with_alpha(0.5 * k))
+        .resolution(40);
+    gizmos
+        .circle_2d(c, r * 0.6, blue.with_alpha(0.2 * k))
+        .resolution(32);
+}
+
 fn draw_player(gizmos: &mut Gizmos, game: &Game) {
     let p = &game.player;
     let c = p.pos;

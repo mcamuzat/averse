@@ -87,11 +87,13 @@ viennent se poster et tournent leur nez vers l'avion pour le viser ; le
 corps des boss est en papier plié. Seuls les projectiles, les explosions et les tourelles des
 boss brillent.
 
-**Le ralentissement.** Comme dans les jeux de Kenta Cho, quand l'écran se
-remplit de projectiles, tout le jeu ralentit, l'avion compris (jusqu'à la
-moitié de la vitesse), puis repart en douceur ; la musique, elle, garde son
-tempo. Les spell cards, écrites pour être apprises, se jouent toujours à
-pleine vitesse.
+**Le temps qui se distend.** Quand l'avion est dans le pétrin (une dizaine
+de projectiles tout près de lui, ou plus de 500 à l'écran), tout le jeu
+plonge un moment au ralenti, l'avion compris : le cadre bleuit, un anneau se
+referme sur l'avion, un souffle s'étouffe. Un peu plus de 2 secondes, puis
+le temps revient en douceur, et il faut 4 secondes avant le prochain. La
+musique garde son tempo, et les spell cards, écrites pour être apprises, se
+jouent toujours à pleine vitesse.
 
 **Les boss, à la rRootage.** Le plus souvent une **machine** assemblée au
 hasard (un noyau polygonal qui tourne, une quille, des ailes et un bras

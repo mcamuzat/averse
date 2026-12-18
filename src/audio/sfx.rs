@@ -168,6 +168,22 @@ pub fn tones(sound: Sound, rng: &mut Rng, out: &mut Vec<Tone>) {
             }
         }
         // Carte capturée : un arpège rapide et brillant.
+        Sound::Dilation => {
+            // Le temps se distend : un souffle qui s'étouffe, et une note
+            // grave qui plonge et s'étire.
+            out.push(
+                Tone::new(Wave::Noise, 6_000.0, 0.25, 0.25)
+                    .glide(200.0, 0.5)
+                    .filter(6_000.0, 200.0, 0.3)
+                    .length(0.7),
+            );
+            out.push(
+                Tone::new(Wave::Sine, 520.0, 0.6, 0.3)
+                    .glide(90.0, 0.9)
+                    .attack(0.03)
+                    .length(1.2),
+            );
+        }
         Sound::SpellCaptured => {
             for (k, freq) in [784.0, 988.0, 1_175.0, 1_568.0, 1_976.0, 2_349.0]
                 .into_iter()
