@@ -1,20 +1,25 @@
 <?xml version="1.0" ?>
 <bulletml type="vertical">
-<!-- Signe des étoiles : Étoiles filantes. Des flèches rapides traversent
-     l'écran en semant derrière elles une traînée de poussière lente : la
-     flèche passe vite, sa traînée reste et barre le chemin. -->
+<!-- Signe des étoiles : Étoiles filantes. Des flèches rapides filent droit
+     sur l'avion en semant derrière elles une traînée de poussière lente :
+     la flèche passe vite, sa traînée reste et barre le chemin. Plus c'est
+     difficile, plus elles vont vite, plus elles sont nombreuses, et des
+     flèches de côté encadrent la première. -->
 <action label="top">
   <repeat><times>9999</times><action>
-    <fire><direction type="aim">-35+$rand*70</direction><bulletRef label="star"/></fire>
-    <wait>40-$rank*12</wait>
+    <fire><direction type="aim">-4+$rand*8</direction><speed>3+$rank*1.5</speed><bulletRef label="star"/></fire>
+    <repeat><times>$rank*1.6</times><action>
+      <fire><direction type="sequence">-22-$rand*10</direction><speed>2.6+$rank*1.2</speed><bulletRef label="star"/></fire>
+      <fire><direction type="sequence">44+$rand*20</direction><speed>2.6+$rank*1.2</speed><bulletRef label="star"/></fire>
+    </action></repeat>
+    <wait>44-$rank*14</wait>
   </action></repeat>
 </action>
 <bullet label="star" shape="arrow" color="yellow">
-  <speed>3.2</speed>
   <action>
-    <repeat><times>10</times><action>
-      <wait>8</wait>
-      <fire><direction type="relative">150+$rand*60</direction><speed>0.3+$rand*0.5</speed><bullet color="pink"/></fire>
+    <repeat><times>10+$rank*3</times><action>
+      <wait>7</wait>
+      <fire><direction type="relative">150+$rand*60</direction><speed>0.3+$rand*0.5</speed><bullet shape="pellet" color="pink"/></fire>
     </action></repeat>
   </action>
 </bullet>

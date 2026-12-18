@@ -1,24 +1,34 @@
 <?xml version="1.0" ?>
 <bulletml type="vertical">
-<!-- Signe du pliage : Rose des vents. Quatre bras de grains tournent dans un
-     sens, s'arrêtent, puis repartent dans l'autre en boules : les pétales
-     s'ouvrent et se referment, et l'on glisse d'un pétale à l'autre. -->
+<!-- Signe du pliage : Rose des vents. Des bras de grains tournent dans un
+     sens, s'arrêtent, puis repartent dans l'autre : les pétales s'ouvrent
+     et se referment, et l'on glisse d'un pétale à l'autre. Chaque
+     tournoiement repart encadrant l'avion, deux bras de part et d'autre de
+     lui : il faut se glisser entre eux avant qu'ils ne balaient. Les bras
+     sont 4 au début, jusqu'à 6 au plus difficile. -->
 <action label="top">
-  <fire><direction type="aim">45</direction><speed>1.5+$rank*0.6</speed><bullet shape="rice" color="pink"/></fire>
   <repeat><times>9999</times><action>
-    <actionRef label="turn"><param>8</param></actionRef>
-    <wait>20</wait>
-    <actionRef label="turn"><param>-8</param></actionRef>
-    <wait>20</wait>
+    <actionRef label="turn"><param>7+$rank*3</param><param>(4+$rank*2.9)-(4+$rank*2.9)%1</param></actionRef>
+    <wait>24-$rank*10</wait>
+    <actionRef label="turn"><param>-7-$rank*3</param><param>(4+$rank*2.9)-(4+$rank*2.9)%1</param></actionRef>
+    <wait>24-$rank*10</wait>
   </action></repeat>
 </action>
+<!-- $1 : rotation d'une salve à l'autre ; $2 : nombre de bras. -->
 <action label="turn">
-  <repeat><times>22</times><action>
-    <repeat><times>3</times><action>
-      <fire><direction type="sequence">90</direction><speed>1.5+$rank*0.6</speed><bullet shape="rice" color="pink"/></fire>
+  <fire><direction type="aim">180/$2</direction><bulletRef label="grain"/></fire>
+  <repeat><times>$2-1</times><action>
+    <fire><direction type="sequence">360/$2</direction><bulletRef label="grain"/></fire>
+  </action></repeat>
+  <repeat><times>20</times><action>
+    <wait>6-$rank*1.5</wait>
+    <fire><direction type="sequence">360/$2+$1</direction><bulletRef label="grain"/></fire>
+    <repeat><times>$2-1</times><action>
+      <fire><direction type="sequence">360/$2</direction><bulletRef label="grain"/></fire>
     </action></repeat>
-    <wait>6-$rank*2</wait>
-    <fire><direction type="sequence">90+$1</direction><speed>1.5+$rank*0.6</speed><bullet shape="rice" color="pink"/></fire>
   </action></repeat>
 </action>
+<bullet label="grain" shape="rice" color="pink">
+  <speed>1.5+$rank*0.8</speed>
+</bullet>
 </bulletml>

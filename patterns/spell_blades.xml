@@ -6,25 +6,25 @@
      au milieu. Entre deux lames il y a 22° : on suit le couloir qui
      tourne. -->
 <action label="top">
-  <fire><direction type="absolute">70</direction><speed>1.6+$rank*0.4</speed><bullet shape="kunai" color="white"/></fire>
+  <fire><direction type="absolute">70</direction><speed>1.6+$rank*0.9</speed><bullet shape="kunai" color="white"/></fire>
   <repeat><times>4</times><action>
     <fire><direction type="sequence">22</direction><speed type="sequence">0</speed><bullet shape="kunai" color="cyan"/></fire>
   </action></repeat>
-  <wait>21</wait>
+  <wait>21-$rank*7</wait>
   <repeat><times>9999</times><action>
     <repeat><times>11</times><action>
-      <fire><direction type="sequence">-79</direction><speed>1.6+$rank*0.4</speed><bullet shape="kunai" color="white"/></fire>
+      <fire><direction type="sequence">-79</direction><speed>1.6+$rank*0.9</speed><bullet shape="kunai" color="white"/></fire>
       <repeat><times>4</times><action>
         <fire><direction type="sequence">22</direction><speed type="sequence">0</speed><bullet shape="kunai" color="cyan"/></fire>
       </action></repeat>
-      <wait>21</wait>
+      <wait>21-$rank*7</wait>
     </action></repeat>
     <repeat><times>11</times><action>
-      <fire><direction type="sequence">-97</direction><speed>1.6+$rank*0.4</speed><bullet shape="kunai" color="white"/></fire>
+      <fire><direction type="sequence">-97</direction><speed>1.6+$rank*0.9</speed><bullet shape="kunai" color="white"/></fire>
       <repeat><times>4</times><action>
         <fire><direction type="sequence">22</direction><speed type="sequence">0</speed><bullet shape="kunai" color="cyan"/></fire>
       </action></repeat>
-      <wait>21</wait>
+      <wait>21-$rank*7</wait>
     </action></repeat>
   </action></repeat>
 </action>

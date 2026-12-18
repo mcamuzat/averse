@@ -1,22 +1,28 @@
 <?xml version="1.0" ?>
 <bulletml type="vertical">
 <!-- Signe du miroir : Kaléidoscope. Chaque flanc tire un éventail de grains
-     qui, à mi-course, pivotent d'un quart de tour ; en miroir, les deux
-     éventails se replient l'un vers l'autre en motifs symétriques. -->
+     qui, à mi-course, pivotent d'un quart de tour : en miroir, les deux
+     éventails se replient l'un vers l'autre en motifs symétriques. Puis
+     chaque éclat se retourne vers l'avion et fond sur lui : les lignes
+     convergent là où il était, il faut en sortir. -->
 <action label="top">
   <repeat><times>9999</times><action>
     <fire><direction type="aim">-40</direction><bulletRef label="shard"/></fire>
-    <repeat><times>6+$rank*3</times><action>
-      <fire><direction type="sequence">80/(6+$rank*3)</direction><bulletRef label="shard"/></fire>
+    <repeat><times>5+$rank*5</times><action>
+      <fire><direction type="sequence">80/(5+$rank*5)</direction><bulletRef label="shard"/></fire>
     </action></repeat>
-    <wait>32-$rank*10</wait>
+    <wait>36-$rank*16</wait>
   </action></repeat>
 </action>
 <bullet label="shard" shape="rice" color="purple">
-  <speed>1.8+$rank*0.5</speed>
+  <speed>1.6+$rank*0.8</speed>
   <action>
-    <wait>35</wait>
-    <changeDirection><direction type="relative">90</direction><term>25</term></changeDirection>
+    <wait>30</wait>
+    <changeDirection><direction type="relative">90</direction><term>20</term></changeDirection>
+    <changeSpeed><speed>0.6</speed><term>20</term></changeSpeed>
+    <wait>30</wait>
+    <changeDirection><direction type="aim">0</direction><term>12</term></changeDirection>
+    <changeSpeed><speed>2.0+$rank*1.2</speed><term>30</term></changeSpeed>
   </action>
 </bullet>
 </bulletml>

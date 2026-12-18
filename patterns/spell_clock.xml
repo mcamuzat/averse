@@ -5,20 +5,20 @@
      douze grosses boules. On tourne avec la grande aiguille. -->
 <action label="top1">
   <repeat><times>9999</times><action>
-    <fire><direction type="sequence">2.5</direction><speed>1.8+$rank*0.5</speed><bullet color="blue"/></fire>
-    <wait>4</wait>
+    <fire><direction type="sequence">2.5</direction><speed>1.8+$rank*1.0</speed><bullet color="blue"/></fire>
+    <wait>4-$rank*1.5</wait>
   </action></repeat>
 </action>
 <action label="top2">
   <repeat><times>9999</times><action>
-    <fire><direction type="sequence">-7</direction><speed>1.2+$rank*0.4</speed><bullet shape="rice" color="purple"/></fire>
-    <wait>5</wait>
+    <fire><direction type="sequence">-7</direction><speed>1.2+$rank*0.8</speed><bullet shape="rice" color="purple"/></fire>
+    <wait>5-$rank*2</wait>
   </action></repeat>
 </action>
 <action label="top3">
   <repeat><times>9999</times><action>
-    <wait>60</wait>
-    <fire><direction type="absolute">$rand*30</direction><speed>0.8+$rank*0.4</speed><bullet shape="big" color="yellow"/></fire>
+    <wait>60-$rank*24</wait>
+    <fire><direction type="absolute">$rand*30</direction><speed>0.8+$rank*0.7</speed><bullet shape="big" color="yellow"/></fire>
     <repeat><times>11</times><action>
       <fire><direction type="sequence">30</direction><speed type="sequence">0</speed><bullet shape="big" color="yellow"/></fire>
     </action></repeat>

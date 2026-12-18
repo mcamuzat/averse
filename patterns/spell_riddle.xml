@@ -6,47 +6,47 @@
      (6). Chaque anneau a ses brèches ; l'énigme est de trouver le moment
      et la direction où les trois brèches s'alignent. -->
 <action label="top1">
-  <fire><direction type="aim">0</direction><speed>1.7+$rank*0.4</speed><bullet color="cyan"/></fire>
+  <fire><direction type="aim">0</direction><speed>1.7+$rank*0.9</speed><bullet color="cyan"/></fire>
   <repeat><times>9</times><action>
     <fire><direction type="sequence">36</direction><speed type="sequence">0</speed><bullet color="cyan"/></fire>
   </action></repeat>
-  <wait>36</wait>
+  <wait>36-$rank*12</wait>
   <repeat><times>9999</times><action>
-    <fire><direction type="sequence">-317</direction><speed>1.7+$rank*0.4</speed><bullet color="cyan"/></fire>
+    <fire><direction type="sequence">-317</direction><speed>1.7+$rank*0.9</speed><bullet color="cyan"/></fire>
     <repeat><times>9</times><action>
       <fire><direction type="sequence">36</direction><speed type="sequence">0</speed><bullet color="cyan"/></fire>
     </action></repeat>
-    <wait>36</wait>
+    <wait>36-$rank*12</wait>
   </action></repeat>
 </action>
 <action label="top2">
   <wait>20</wait>
-  <fire><direction type="aim">15</direction><speed>1.2+$rank*0.3</speed><bullet shape="big" color="yellow"/></fire>
+  <fire><direction type="aim">15</direction><speed>1.2+$rank*0.7</speed><bullet shape="big" color="yellow"/></fire>
   <repeat><times>11</times><action>
     <fire><direction type="sequence">30</direction><speed type="sequence">0</speed><bullet shape="big" color="yellow"/></fire>
   </action></repeat>
-  <wait>48</wait>
+  <wait>48-$rank*16</wait>
   <repeat><times>9999</times><action>
-    <fire><direction type="sequence">-335</direction><speed>1.2+$rank*0.3</speed><bullet shape="big" color="yellow"/></fire>
+    <fire><direction type="sequence">-335</direction><speed>1.2+$rank*0.7</speed><bullet shape="big" color="yellow"/></fire>
     <repeat><times>11</times><action>
       <fire><direction type="sequence">30</direction><speed type="sequence">0</speed><bullet shape="big" color="yellow"/></fire>
     </action></repeat>
-    <wait>48</wait>
+    <wait>48-$rank*16</wait>
   </action></repeat>
 </action>
 <action label="top3">
   <wait>40</wait>
-  <fire><direction type="aim">30</direction><speed>0.8+$rank*0.2</speed><bullet shape="bubble" color="pink"/></fire>
+  <fire><direction type="aim">30</direction><speed>0.8+$rank*0.5</speed><bullet shape="bubble" color="pink"/></fire>
   <repeat><times>5</times><action>
     <fire><direction type="sequence">60</direction><speed type="sequence">0</speed><bullet shape="bubble" color="pink"/></fire>
   </action></repeat>
-  <wait>80</wait>
+  <wait>80-$rank*26</wait>
   <repeat><times>9999</times><action>
-    <fire><direction type="sequence">-297</direction><speed>0.8+$rank*0.2</speed><bullet shape="bubble" color="pink"/></fire>
+    <fire><direction type="sequence">-297</direction><speed>0.8+$rank*0.5</speed><bullet shape="bubble" color="pink"/></fire>
     <repeat><times>5</times><action>
       <fire><direction type="sequence">60</direction><speed type="sequence">0</speed><bullet shape="bubble" color="pink"/></fire>
     </action></repeat>
-    <wait>80</wait>
+    <wait>80-$rank*26</wait>
   </action></repeat>
 </action>
 </bulletml>
