@@ -35,6 +35,14 @@ pub enum SpellCard {
     EagleGaze,
     SnakeCoils,
     SnakeFangs,
+    CraneFolds,
+    CraneMigration,
+    FanAutumn,
+    FanBlades,
+    BatEcholocation,
+    BatCave,
+    SphinxRiddle,
+    SphinxSandstorm,
     PaperCranes,
     RainStorm,
     FoldRose,
@@ -55,7 +63,7 @@ pub enum SpellCard {
 }
 
 impl SpellCard {
-    pub const ALL: [SpellCard; 25] = [
+    pub const ALL: [SpellCard; 33] = [
         SpellCard::CrabTide,
         SpellCard::CrabClaws,
         SpellCard::SpiderSilk,
@@ -66,6 +74,14 @@ impl SpellCard {
         SpellCard::EagleGaze,
         SpellCard::SnakeCoils,
         SpellCard::SnakeFangs,
+        SpellCard::CraneFolds,
+        SpellCard::CraneMigration,
+        SpellCard::FanAutumn,
+        SpellCard::FanBlades,
+        SpellCard::BatEcholocation,
+        SpellCard::BatCave,
+        SpellCard::SphinxRiddle,
+        SpellCard::SphinxSandstorm,
         SpellCard::PaperCranes,
         SpellCard::RainStorm,
         SpellCard::FoldRose,
@@ -96,6 +112,14 @@ impl SpellCard {
             SpellCard::EagleGaze => "Signe de l'aigle : Regard du rapace",
             SpellCard::SnakeCoils => "Signe du serpent : Anneaux",
             SpellCard::SnakeFangs => "Signe du serpent : Crocs venimeux",
+            SpellCard::CraneFolds => "Signe de la grue : Mille plis",
+            SpellCard::CraneMigration => "Signe de la grue : Vol migrateur",
+            SpellCard::FanAutumn => "Signe de l'éventail : Brise d'automne",
+            SpellCard::FanBlades => "Signe de l'éventail : Danse des lames",
+            SpellCard::BatEcholocation => "Signe de la chauve-souris : Écholocation",
+            SpellCard::BatCave => "Signe de la chauve-souris : Nuit de la caverne",
+            SpellCard::SphinxRiddle => "Signe du sphinx : Énigme",
+            SpellCard::SphinxSandstorm => "Signe du sphinx : Tempête de sable",
             SpellCard::PaperCranes => "Signe du papier : Mille grues",
             SpellCard::RainStorm => "Signe de l'averse : Orage",
             SpellCard::FoldRose => "Signe du pliage : Rose des vents",
@@ -120,7 +144,10 @@ impl SpellCard {
     pub fn dark(self) -> bool {
         matches!(
             self,
-            SpellCard::BlackMoonEclipse | SpellCard::NightFireflies | SpellCard::ShadowBats
+            SpellCard::BlackMoonEclipse
+                | SpellCard::NightFireflies
+                | SpellCard::ShadowBats
+                | SpellCard::BatCave
         )
     }
 
@@ -133,6 +160,10 @@ impl SpellCard {
             SpellCard::DragonBlaze | SpellCard::DragonScales => Some(Form::Dragon),
             SpellCard::EagleTalons | SpellCard::EagleGaze => Some(Form::Eagle),
             SpellCard::SnakeCoils | SpellCard::SnakeFangs => Some(Form::Snake),
+            SpellCard::CraneFolds | SpellCard::CraneMigration => Some(Form::Crane),
+            SpellCard::FanAutumn | SpellCard::FanBlades => Some(Form::Fan),
+            SpellCard::BatEcholocation | SpellCard::BatCave => Some(Form::Bat),
+            SpellCard::SphinxRiddle | SpellCard::SphinxSandstorm => Some(Form::Sphinx),
             SpellCard::PaperCranes
             | SpellCard::RainStorm
             | SpellCard::FoldRose
@@ -164,6 +195,14 @@ impl SpellCard {
             SpellCard::EagleGaze => (Site::Mouth, Pattern::SpellGaze),
             SpellCard::SnakeCoils => (Site::Pair, Pattern::SpellCoils),
             SpellCard::SnakeFangs => (Site::Mouth, Pattern::SpellFangs),
+            SpellCard::CraneFolds => (Site::Pair, Pattern::SpellFolds),
+            SpellCard::CraneMigration => (Site::Mouth, Pattern::SpellMigration),
+            SpellCard::FanAutumn => (Site::Mouth, Pattern::SpellAutumn),
+            SpellCard::FanBlades => (Site::Pair, Pattern::SpellBlades),
+            SpellCard::BatEcholocation => (Site::Mouth, Pattern::SpellEcholocation),
+            SpellCard::BatCave => (Site::Mouth, Pattern::SpellCave),
+            SpellCard::SphinxRiddle => (Site::Mouth, Pattern::SpellRiddle),
+            SpellCard::SphinxSandstorm => (Site::Pair, Pattern::SpellSandstorm),
             SpellCard::PaperCranes => (Site::Mouth, Pattern::SpellCranes),
             SpellCard::RainStorm => (Site::Mouth, Pattern::SpellStorm),
             SpellCard::FoldRose => (Site::Mouth, Pattern::SpellRose),

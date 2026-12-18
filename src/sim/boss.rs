@@ -69,6 +69,29 @@ pub enum Form {
     /// Un serpent dressé, capuchon ouvert, dont le corps suit le chemin de
     /// la tête ; de temps en temps, il se ramasse et fonce sur l'avion.
     Snake,
+    /// Une grue en papier, au Japon, qui plane en larges courbes ; ses
+    /// ailes portent les tourelles.
+    Crane,
+    /// Un grand éventail plié, au Japon, qui s'ouvre vers le bas et se
+    /// balance ; les tourelles sont sur son bord.
+    Fan,
+    /// Une chauve-souris géante, dans la jungle mexicaine, au vol
+    /// heurté ; ses ailes portent les tourelles.
+    Bat,
+    /// Un sphinx couché dans le désert égyptien, la tête vers l'avion ;
+    /// ses yeux lancent des rayons.
+    Sphinx,
+}
+
+/// L'éventail s'ouvre vers le bas depuis un pivot en haut du corps, d'un
+/// demi-angle `FAN_OPEN` (en radians) de part et d'autre de la verticale.
+pub const FAN_OPEN: f32 = 1.0;
+
+/// Un point de l'éventail, relatif au centre du boss : à l'angle `angle`
+/// de la verticale, à la fraction `reach` du rayon.
+pub fn fan_point(half: Vec2, angle: f32, reach: f32) -> Vec2 {
+    let pivot = Vec2::new(0.0, 0.8 * half.y);
+    pivot + Vec2::new(angle.sin(), -angle.cos()) * 1.7 * half.y * reach
 }
 
 impl Form {
@@ -77,7 +100,13 @@ impl Form {
     pub fn rams(self) -> bool {
         matches!(
             self,
-            Form::Machine | Form::Dragon | Form::Eagle | Form::Snake
+            Form::Machine
+                | Form::Dragon
+                | Form::Eagle
+                | Form::Snake
+                | Form::Crane
+                | Form::Fan
+                | Form::Bat
         )
     }
 
@@ -98,6 +127,10 @@ impl Form {
             Form::Dragon => Some(Pattern::BossFlame),
             Form::Eagle => Some(Pattern::BossFeathers),
             Form::Snake => Some(Pattern::BossVenom),
+            Form::Crane => Some(Pattern::BossCraneWings),
+            Form::Fan => Some(Pattern::BossFanGust),
+            Form::Bat => Some(Pattern::BossEcho),
+            Form::Sphinx => Some(Pattern::BossSphinxGaze),
             Form::Machine | Form::Ship | Form::Train => None,
         }
     }
@@ -113,6 +146,10 @@ impl Form {
                 Form::Dragon => -1.3,
                 Form::Eagle => -0.95,
                 Form::Snake => -1.0,
+                Form::Crane => -1.2,
+                Form::Fan => -0.85,
+                Form::Bat => -0.7,
+                Form::Sphinx => -1.0,
                 Form::Machine | Form::Ship | Form::Train => -0.6,
             },
         )
@@ -265,6 +302,10 @@ impl BossPlan {
             (true, Biome::Forest) if roll < 0.5 => Form::Snake,
             (true, Biome::Castle) if roll < 0.5 => Form::Dragon,
             (true, Biome::Castle) => Form::Spider,
+            (true, Biome::Japan) if roll < 0.4 => Form::Crane,
+            (true, Biome::Japan) if roll < 0.8 => Form::Fan,
+            (true, Biome::Jungle) if roll < 0.55 => Form::Bat,
+            (true, Biome::Egypt) if roll < 0.6 => Form::Sphinx,
             (true, _) if roll < 0.4 => Form::Machine,
             (true, _) if roll < 0.7 && water => Form::Ship,
             (true, _) if roll < 0.7 => Form::Machine,
@@ -292,6 +333,12 @@ impl BossPlan {
             (Form::Eagle, _) => Vec2::new(44.0 + extra * 0.4, 36.0 + extra * 0.3),
             // La tête et son capuchon ; le corps suit derrière.
             (Form::Snake, _) => Vec2::new(30.0 + extra * 0.3, 32.0 + extra * 0.3),
+            (Form::Crane, _) => Vec2::new(40.0 + extra * 0.4, 34.0 + extra * 0.3),
+            // Assez large pour l'éventail grand ouvert.
+            (Form::Fan, _) => Vec2::new(58.0 + extra * 0.4, 40.0 + extra * 0.3),
+            (Form::Bat, _) => Vec2::new(34.0 + extra * 0.4, 30.0 + extra * 0.3),
+            // Couché tout en long, la tête en bas.
+            (Form::Sphinx, _) => Vec2::new(44.0 + extra * 0.4, 62.0 + extra * 0.4),
         };
         let groups = if big {
             // Un monstre crache déjà son attaque signature : une paire de
@@ -343,6 +390,15 @@ impl BossPlan {
                     Form::Snake => Vec2::new(
                         rng.range(0.75, 0.95) * half_size.x,
                         (0.9 * k - 0.4) * half_size.y,
+                    ),
+                    Form::Crane => Vec2::new((0.8 + 1.2 * k) * half_size.x, -0.05 * half_size.y),
+                    Form::Bat => Vec2::new((0.7 + 1.2 * k) * half_size.x, 0.0),
+                    // Sur le bord de l'éventail, du milieu vers l'extérieur.
+                    Form::Fan => fan_point(half_size, (0.3 + 0.6 * k) * FAN_OPEN, 0.9),
+                    // Sur le dos et les pattes avant.
+                    Form::Sphinx => Vec2::new(
+                        rng.range(0.25, 0.45) * half_size.x,
+                        (1.6 * k - 0.9) * half_size.y,
                     ),
                 }
             })
@@ -415,6 +471,12 @@ impl BossPlan {
             Form::Dragon => [0.33, 0.0, 0.12][(rng.unit() * 3.0) as usize % 3],
             Form::Eagle => 0.07,
             Form::Snake => [0.28, 0.47, 0.85][(rng.unit() * 3.0) as usize % 3],
+            // La grue blanche à tête rouge ; l'éventail rouge, bleu ou
+            // pourpre ; la chauve-souris violette ; le sphinx doré.
+            Form::Crane => 0.98,
+            Form::Fan => [0.0, 0.6, 0.85][(rng.unit() * 3.0) as usize % 3],
+            Form::Bat => 0.75,
+            Form::Sphinx => 0.11,
             Form::Machine | Form::Ship | Form::Train => rng.unit(),
         };
         // L'ossature est tirée en dernier, d'une graine à part : un seul
@@ -695,7 +757,11 @@ impl Boss {
                 | Form::Spider
                 | Form::Dragon
                 | Form::Eagle
-                | Form::Snake => ENTRY_SPEED,
+                | Form::Snake
+                | Form::Crane
+                | Form::Fan
+                | Form::Bat
+                | Form::Sphinx => ENTRY_SPEED,
             };
             match form {
                 Form::Ship => self.pos.x = scene.river,
@@ -705,7 +771,11 @@ impl Boss {
                 | Form::Spider
                 | Form::Dragon
                 | Form::Eagle
-                | Form::Snake => {}
+                | Form::Snake
+                | Form::Crane
+                | Form::Fan
+                | Form::Bat
+                | Form::Sphinx => {}
             }
             if self.pos.y <= HOME_Y {
                 self.pos.y = HOME_Y;
@@ -768,6 +838,34 @@ impl Boss {
                     HOME_Y + (t * 0.031).sin() * 30.0,
                 );
                 self.lunge_step(home, target, rank);
+            }
+            Form::Crane => {
+                // Elle plane en larges courbes, sans hâte.
+                let sway = HALF_W - self.plan.half_size.x * 2.4;
+                let goal = Vec2::new(
+                    (t * 0.007).sin() * sway.max(0.0) * 0.85,
+                    HOME_Y + (t * 0.014).sin() * 28.0,
+                );
+                self.pos += (goal - self.pos) * 0.05;
+            }
+            Form::Fan => {
+                // Il se balance d'un côté à l'autre.
+                let goal = Vec2::new((t * 0.01).sin() * 55.0, HOME_Y + (t * 0.02).sin() * 10.0);
+                self.pos += (goal - self.pos) * 0.06;
+            }
+            Form::Bat => {
+                // Un vol heurté : deux oscillations mêlées, vite rattrapées.
+                let sway = HALF_W - self.plan.half_size.x * 2.5;
+                let goal = Vec2::new(
+                    (t * 0.021).sin() * sway.max(0.0) * 0.6 + (t * 0.053).sin() * 22.0,
+                    HOME_Y + (t * 0.037).sin() * 28.0 + (t * 0.09).sin() * 8.0,
+                );
+                self.pos += (goal - self.pos) * 0.12;
+            }
+            Form::Sphinx => {
+                // Il ne bouge presque pas : une pierre qui respire.
+                let goal = Vec2::new((t * 0.004).sin() * 30.0, HOME_Y + (t * 0.008).sin() * 6.0);
+                self.pos += (goal - self.pos) * 0.03;
             }
         }
         for turret in &mut self.turrets {
@@ -951,6 +1049,9 @@ mod tests {
             Form::Spider | Form::Dragon => Biome::Castle,
             Form::Eagle => Biome::Canyon,
             Form::Snake => Biome::Forest,
+            Form::Crane | Form::Fan => Biome::Japan,
+            Form::Bat => Biome::Jungle,
+            Form::Sphinx => Biome::Egypt,
             Form::Machine | Form::Ship | Form::Train => Biome::River,
         };
         plans(biome, big)
@@ -989,6 +1090,43 @@ mod tests {
         let shapes: std::collections::HashSet<String> =
             machines.iter().map(|p| format!("{:?}", p.frame)).collect();
         assert_eq!(shapes.len(), machines.len());
+    }
+
+    #[test]
+    fn japan_jungle_and_egypt_have_their_own_monsters() {
+        let forms = |biome| plans(biome, true).map(|p| p.form).collect::<Vec<_>>();
+        let japan = forms(Biome::Japan);
+        assert!(japan.contains(&Form::Crane) && japan.contains(&Form::Fan));
+        assert!(forms(Biome::Jungle).contains(&Form::Bat));
+        assert!(forms(Biome::Egypt).contains(&Form::Sphinx));
+        // Ailleurs, jamais.
+        for biome in [Biome::River, Biome::Castle, Biome::Forest, Biome::Canyon] {
+            assert!(
+                forms(biome)
+                    .iter()
+                    .all(|f| !matches!(f, Form::Crane | Form::Fan | Form::Bat | Form::Sphinx))
+            );
+        }
+        for form in [Form::Crane, Form::Fan, Form::Bat, Form::Sphinx] {
+            let plan = plan_of(form, true);
+            assert!(form.signature().is_some(), "{form:?}");
+            // Leurs deux cartes d'abord.
+            let own = plan
+                .spells()
+                .iter()
+                .filter(|c| c.owner() == Some(form))
+                .count();
+            assert_eq!(own, 2, "{form:?}");
+        }
+        // Le sphinx est posé au sol ; les autres volent et percutent.
+        assert!(!Form::Sphinx.rams());
+        assert!(Form::Crane.rams() && Form::Fan.rams() && Form::Bat.rams());
+        // Les tourelles de l'éventail sont sur son bord.
+        let fan = plan_of(Form::Fan, true);
+        for &t in &fan.turrets {
+            let from_pivot = t - Vec2::new(0.0, 0.8 * fan.half_size.y);
+            assert!((from_pivot.length() - 1.7 * fan.half_size.y * 0.9).abs() < 0.5);
+        }
     }
 
     #[test]

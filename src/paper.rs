@@ -16,7 +16,7 @@ use bevy::mesh::PrimitiveTopology;
 use bevy::prelude::*;
 
 use averse::bulletml::direction_vec;
-use averse::sim::boss::{BRIDGE_HALF, Boss, Car, Form};
+use averse::sim::boss::{BRIDGE_HALF, Boss, Car, FAN_OPEN, Form, fan_point};
 use averse::sim::enemy::{Enemy, Hull, Size, Unit};
 use averse::sim::terrain::{Biome, Terrain};
 use averse::sim::{HALF_H, HALF_W, Mode};
@@ -1104,6 +1104,10 @@ fn boss_body(f: &mut Facets, boss: &Boss, t: f32) {
         Form::Spider => spider(f, boss, t, paper, accent),
         Form::Dragon => dragon(f, boss, t, paper, accent),
         Form::Eagle => eagle(f, boss, t, paper, accent),
+        Form::Crane => crane_boss(f, boss, t, accent),
+        Form::Fan => fan(f, boss, t, paper, accent),
+        Form::Bat => bat(f, boss, t, paper, accent),
+        Form::Sphinx => sphinx(f, boss, paper, accent),
         Form::Snake => snake(f, boss, t, paper, accent),
     }
     for turret in &boss.turrets {
@@ -1616,6 +1620,213 @@ fn eagle(f: &mut Facets, boss: &Boss, t: f32, paper: Vec3, accent: Vec3) {
     );
     cone(f, at(0.0, -0.6), h.x * 0.28, 7, 0.0, Vec3::splat(0.95));
     f.tri(at(-0.12, -0.75), at(0.12, -0.75), at(0.0, -0.98), BEAK);
+}
+
+/// La grue en papier, comme on la plie : un corps en losange plissé, une
+/// longue queue pointue, le cou tendu vers l'avion et la tête rouge
+/// rabattue, et deux grandes ailes pliées en long qui battent lentement.
+fn crane_boss(f: &mut Facets, boss: &Boss, t: f32, accent: Vec3) {
+    let (c, h) = (boss.pos, boss.plan.half_size);
+    let at = |x: f32, y: f32| c + Vec2::new(x * h.x, y * h.y);
+    let lit = if boss.flash > 0 { 1.3 } else { 1.0 };
+    let white = Vec3::new(0.93, 0.91, 0.86) * lit;
+    let red = Vec3::new(0.85, 0.15, 0.15) * lit;
+    // Les ailes : chacune pliée le long de sa ligne de vol.
+    let flap = (t * 0.04).sin();
+    for side in [1.0, -1.0] {
+        let (front, back) = (at(side * 0.15, -0.15), at(side * 0.15, 0.35));
+        let tip = c + Vec2::new(side * h.x * (2.3 + 0.15 * flap), -h.y * (0.1 + 0.3 * flap));
+        let crease = (front + back) / 2.0;
+        f.tri(front, tip, crease, white * shade(Vec2::new(side, -0.6)));
+        f.tri(crease, tip, back, white * 0.8 * shade(Vec2::new(side, 0.6)));
+    }
+    // La queue, vers le haut, et le cou vers le bas.
+    f.tri(at(-0.13, 0.25), at(0.0, 1.7), at(0.0, 0.3), white * 0.9);
+    f.tri(at(0.13, 0.25), at(0.0, 0.3), at(0.0, 1.7), white * 0.75);
+    f.tri(at(-0.1, -0.25), at(0.0, -0.3), at(0.0, -1.1), white * 0.95);
+    f.tri(at(0.1, -0.25), at(0.0, -1.1), at(0.0, -0.3), white * 0.78);
+    // La tête, rabattue sur le côté, rouge comme celle de la grue du Japon.
+    f.tri(at(-0.07, -1.05), at(0.07, -1.05), at(-0.2, -1.35), red);
+    // Le corps : un losange plié en quatre.
+    let (top, right, bottom, left) = (
+        at(0.0, 0.55),
+        at(0.32, 0.05),
+        at(0.0, -0.4),
+        at(-0.32, 0.05),
+    );
+    let mid = at(0.0, 0.08);
+    for (a, b, k) in [
+        (top, right, 1.0),
+        (right, bottom, 0.82),
+        (bottom, left, 0.9),
+        (left, top, 0.75),
+    ] {
+        f.tri(mid, a, b, white * k);
+    }
+    // Un pli de couleur au milieu du dos.
+    cone(f, mid, h.x * 0.08, 4, 0.0, accent * 0.8);
+}
+
+/// Le grand éventail plié : des lames alternées qui partent du pivot, une
+/// bordure peinte, les baguettes de bois au pied et le rivet doré. Il
+/// respire en s'ouvrant un peu plus, un peu moins.
+fn fan(f: &mut Facets, boss: &Boss, t: f32, paper: Vec3, accent: Vec3) {
+    let (c, h) = (boss.pos, boss.plan.half_size);
+    let open = FAN_OPEN * (1.0 + 0.06 * (t * 0.03).sin());
+    const PLEATS: usize = 16;
+    let point = |a: f32, reach: f32| c + fan_point(h, a, reach);
+    let wood = Vec3::new(0.38, 0.24, 0.13);
+    for i in 0..PLEATS {
+        let a0 = -open + 2.0 * open * i as f32 / PLEATS as f32;
+        let a1 = -open + 2.0 * open * (i + 1) as f32 / PLEATS as f32;
+        // Une lame sur deux regarde la lumière : c'est le plissé.
+        let tone = if i % 2 == 0 { 1.0 } else { 0.7 };
+        f.poly(
+            &[
+                point(a0, 0.28),
+                point(a0, 1.0),
+                point(a1, 1.0),
+                point(a1, 0.28),
+            ],
+            paper * tone,
+        );
+        f.poly(
+            &[
+                point(a0, 0.82),
+                point(a0, 0.95),
+                point(a1, 0.95),
+                point(a1, 0.82),
+            ],
+            accent * tone,
+        );
+    }
+    for i in 0..=PLEATS {
+        let a = -open + 2.0 * open * i as f32 / PLEATS as f32;
+        limb(f, point(a, 0.0), point(a, 0.3), 2.0, wood);
+    }
+    cone(f, point(0.0, 0.0), 5.0, 8, 0.0, Vec3::new(0.95, 0.78, 0.3));
+}
+
+/// La chauve-souris : des ailes de peau tendues entre les doigts, au bord
+/// festonné, qui battent vite ; un corps velu, de grandes oreilles.
+fn bat(f: &mut Facets, boss: &Boss, t: f32, paper: Vec3, accent: Vec3) {
+    let (c, h) = (boss.pos, boss.plan.half_size);
+    let at = |x: f32, y: f32| c + Vec2::new(x * h.x, y * h.y);
+    let skin = paper * 0.95;
+    let bone = accent * 0.9;
+    let flap = (t * 0.12).sin();
+    let span = h.x * (2.3 + 0.25 * flap);
+    for side in [1.0, -1.0] {
+        let shoulder = at(side * 0.2, -0.15);
+        let hip = at(side * 0.15, 0.45);
+        let wrist = c + Vec2::new(side * span * 0.42, -h.y * (0.45 + 0.25 * flap));
+        // Trois doigts, du bout de l'aile vers l'arrière.
+        let tips: Vec<Vec2> = (0..3)
+            .map(|k| {
+                let k = k as f32 / 2.0;
+                c + Vec2::new(
+                    side * span * (1.0 - 0.3 * k),
+                    h.y * (-0.3 - 0.2 * flap + 0.9 * k),
+                )
+            })
+            .collect();
+        f.tri(
+            shoulder,
+            wrist,
+            hip,
+            skin * 1.1 * shade(Vec2::new(side, -0.5)),
+        );
+        let mut last = hip;
+        for (k, &tip) in tips.iter().rev().enumerate() {
+            let tone = if k % 2 == 0 { 1.0 } else { 0.8 };
+            f.tri(wrist, last, tip, skin * tone);
+            last = tip;
+        }
+        f.tri(shoulder, tips[0], wrist, skin * 0.9);
+        limb(f, shoulder, wrist, 2.5, bone);
+        for &tip in &tips {
+            limb(f, wrist, tip, 1.5, bone);
+        }
+    }
+    // Les oreilles, le corps, la tête.
+    for side in [1.0, -1.0] {
+        f.tri(
+            at(side * 0.06, -0.6),
+            at(side * 0.2, -0.62),
+            at(side * 0.22, -1.0),
+            skin * 0.8,
+        );
+    }
+    rosace(
+        f,
+        at(0.0, 0.1),
+        Vec2::new(h.x * 0.3, h.y * 0.55),
+        8,
+        0.0,
+        paper * 0.6,
+    );
+    cone(f, at(0.0, -0.58), h.x * 0.24, 7, 0.0, paper * 0.7);
+}
+
+/// Le sphinx couché, vu du ciel : le corps de lion plié le long du dos,
+/// les cuisses, les pattes avant allongées vers l'avion, la queue, et la
+/// tête coiffée du némès rayé d'or et de bleu.
+fn sphinx(f: &mut Facets, boss: &Boss, paper: Vec3, accent: Vec3) {
+    let (c, h) = (boss.pos, boss.plan.half_size);
+    let at = |x: f32, y: f32| c + Vec2::new(x * h.x, y * h.y);
+    let stone = paper * 1.35;
+    let blue = Vec3::new(0.15, 0.25, 0.6);
+    // Son socle de pierre, à deux degrés, et son ombre.
+    let slab = |w: Vec2, off: Vec2| {
+        [
+            at(-w.x + off.x, w.y + off.y),
+            at(w.x + off.x, w.y + off.y),
+            at(w.x + off.x, -w.y + off.y),
+            at(-w.x + off.x, -w.y + off.y),
+        ]
+    };
+    f.poly(
+        &slab(Vec2::new(0.8, 1.4), Vec2::new(0.15, -0.1)),
+        DARK * 2.2,
+    );
+    f.poly(&slab(Vec2::new(0.8, 1.4), Vec2::ZERO), stone * 0.62);
+    f.poly(&slab(Vec2::new(0.66, 1.25), Vec2::ZERO), stone * 0.78);
+    // La queue.
+    limb(f, at(0.15, 0.9), at(0.45, 1.05), 3.0, stone * 0.8);
+    // Le dos, plié le long de l'échine.
+    for side in [1.0, -1.0] {
+        f.poly(
+            &[
+                at(0.0, 0.95),
+                at(side * 0.42, 0.85),
+                at(side * 0.45, -0.35),
+                at(0.0, -0.4),
+            ],
+            stone * shade(Vec2::new(side, 0.2)),
+        );
+        cone(f, at(side * 0.36, 0.62), h.x * 0.24, 7, 0.0, stone * 0.92);
+        // La patte avant, allongée.
+        limb(
+            f,
+            at(side * 0.28, -0.3),
+            at(side * 0.28, -1.15),
+            h.x * 0.2,
+            stone * 0.85,
+        );
+        cone(f, at(side * 0.28, -1.15), h.x * 0.11, 6, 0.0, stone * 0.95);
+    }
+    // Le némès : un trapèze rayé, puis le visage.
+    let bands = 6;
+    for k in 0..bands {
+        let (y0, y1) = (-0.3 - 0.11 * k as f32, -0.3 - 0.11 * (k + 1) as f32);
+        let w = |y: f32| 0.42 + (y + 0.3) * 0.35;
+        let color = if k % 2 == 0 { accent * 1.1 } else { blue };
+        f.poly(
+            &[at(-w(y0), y0), at(w(y0), y0), at(w(y1), y1), at(-w(y1), y1)],
+            color,
+        );
+    }
+    cone(f, at(0.0, -0.86), h.x * 0.17, 8, 0.0, stone * 1.05);
 }
 
 /// Le serpent : un corps d'anneaux qui suit le chemin de la tête, de plus

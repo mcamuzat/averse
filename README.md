@@ -66,13 +66,17 @@ section 4**, encore des vagues (dont une ruée d'ennemis moyens), puis le
 (petits, moyens ou gros) qui partagent une trajectoire et un tir ; il y a de
 plus en plus d'ennemis lourds au fil du niveau.
 
-**En bas, sept décors.** Chaque niveau tire son décor de sa graine :
+**En bas, dix décors.** Chaque niveau tire son décor de sa graine :
 **rivière** (sapins sur les rives), **forêt** traversée d'un chemin,
 **village** aux maisons de papier le long d'une route, **canyon** aux
 plateaux en terrasses, **banquise** où dérivent des plaques de glace,
 **plage** de sable (palmiers, parasols, vagues d'écume) au bord de la mer,
-et **château** aux remparts crénelés et aux tours pointues. Sur l'eau
-(rivière, banquise, plage), des **bateaux de papier** suivent le courant
+**château** aux remparts crénelés et aux tours pointues, **Japon** (une
+allée de gravier ratissé entre les mousses, des toriis qui l'enjambent,
+des cerisiers, des lanternes, un mont enneigé), **jungle** mexicaine
+(une rivière verte, une forêt serrée, des pyramides à degrés) et **Égypte**
+(le Nil entre deux bandes vertes, le sable, les pyramides, les obélisques).
+Sur l'eau (rivière, banquise, plage, jungle, Égypte), des **bateaux de papier** suivent le courant
 (petits bateaux à un canon, barges à canon de proue et de poupe) et des
 **tanks** longent les rives ; sur la route, ce sont des convois de tanks.
 Des **tourelles** sont plantées sur les rives. Tous tirent vers l'avion et
@@ -126,7 +130,10 @@ parfois un **serpent** dressé, capuchon ouvert, dont le corps suit le
 chemin de la tête. Pendant ses phases d'attaque, le serpent se ramasse
 (il tremble, ses yeux rougissent, un trait rouge montre où il vise), puis
 **fonce sur l'avion** et revient à sa place : il faut quitter le point
-visé avant la ruée. Un corps qui grandit avec le niveau,
+visé avant la ruée. Au **Japon**, une **grue en papier** qui plane en
+larges courbes, ou un grand **éventail** plié qui se balance ; dans la
+**jungle**, une **chauve-souris** géante au vol heurté ; en **Égypte**, un
+**sphinx** couché sur son socle, dont les yeux lancent des rayons. Un corps qui grandit avec le niveau,
 des groupes de tourelles échelonnés de haut en bas et symétriques : la
 tourelle de gauche tire en miroir de celle de droite. Le grand boss a trois
 phases, chacune avec ses propres attaques ; une phase non vaincue à temps
@@ -168,14 +175,16 @@ Parsec47. Ce dépôt en contient un interpréteur écrit de zéro (`src/bulletml
 et sa propre bibliothèque de motifs (`patterns/`) ; aucun code ni motif de
 ces jeux n'est repris.
 
-La bibliothèque compte 64 motifs : 4 trajectoires, 20 attaques de boss
+La bibliothèque compte 80 motifs : 4 trajectoires, 20 attaques de boss
 (éventail, rosace, pluie, éclat, fouet, croix, rideau, tourbillon, pli qui
 se fige puis se replie sur le joueur, graines qui se fendent, aiguilles,
 serpents, ailes rabattues par la pesanteur, treillis, éventail de lasers,
 balayage de lasers, hélice, chevrotine, moulinet, couronnes à brèche), les
 attaques signatures des monstres (marée de bulles du crabe, toile de
 l'araignée, souffle du dragon, chevrons de plumes de l'aigle, crachats de
-venin du serpent), les 25 spell cards, et les tirs des ennemis, tourelles
+venin du serpent, battements d'ailes de la grue, coup d'éventail,
+écholocation de la chauve-souris, regard du sphinx), les 33 spell cards, les
+rayons du mode sniper, et les tirs des ennemis, tourelles
 et bateaux ; les petits ennemis tirent aussi de grosses boules lentes.
 
 **Formes de projectiles.** Une extension, que les autres interpréteurs
@@ -200,7 +209,7 @@ vérifie qu'il se lit, `fire_patterns_fire_and_move_patterns_move` qu'il tire.
   par image), testé seul.
 - `src/sim/` : la simulation, en Rust pur et déterministe : joueur, ennemis,
   plan de niveau, boss générés, collisions, score (`cargo test`).
-- `src/sim/terrain.rs` : les sept décors et leurs rives, un bruit lisse tiré
+- `src/sim/terrain.rs` : les dix décors et leurs rives, un bruit lisse tiré
   de la graine du niveau ; le chenal est de l'eau ou une route.
 - `src/main.rs` et `src/render.rs` : la couche Bevy (fenêtre, clavier,
   panneau d'informations, dessin aux gizmos).

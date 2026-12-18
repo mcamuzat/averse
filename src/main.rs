@@ -158,7 +158,7 @@ mod snapshot {
         frames: i32,
     }
 
-    const FORMS: [Form; 8] = [
+    const FORMS: [Form; 12] = [
         Form::Machine,
         Form::Ship,
         Form::Train,
@@ -167,6 +167,10 @@ mod snapshot {
         Form::Dragon,
         Form::Eagle,
         Form::Snake,
+        Form::Crane,
+        Form::Fan,
+        Form::Bat,
+        Form::Sphinx,
     ];
 
     pub fn install(app: &mut App) {

@@ -597,7 +597,13 @@ fn draw_spell_circle(gizmos: &mut Gizmos, boss: &Boss, t: f32) {
 /// Les yeux des monstres brillent ; le dragon couve du feu dans sa gueule.
 fn draw_monster_eyes(gizmos: &mut Gizmos, boss: &Boss, t: f32) {
     let (c, h) = (boss.pos, boss.plan.half_size);
-    let eye = glow(Color::srgb(1.0, 0.85, 0.3), 3.0);
+    // La chauve-souris a les yeux rouges, le sphinx des yeux de lumière
+    // bleue, d'où partent ses rayons.
+    let eye = match boss.plan.form {
+        Form::Bat => glow(Color::srgb(1.0, 0.15, 0.15), 4.0),
+        Form::Sphinx => glow(Color::srgb(0.4, 0.8, 1.0), 4.0),
+        _ => glow(Color::srgb(1.0, 0.85, 0.3), 3.0),
+    };
     let eyes: Vec<Vec2> = match boss.plan.form {
         Form::Crab => vec![Vec2::new(-0.22, -1.05), Vec2::new(0.22, -1.05)],
         Form::Spider => (0..8)
@@ -609,7 +615,10 @@ fn draw_monster_eyes(gizmos: &mut Gizmos, boss: &Boss, t: f32) {
         Form::Dragon => vec![Vec2::new(-0.14, -0.8), Vec2::new(0.14, -0.8)],
         Form::Eagle => vec![Vec2::new(-0.1, -0.65), Vec2::new(0.1, -0.65)],
         Form::Snake => vec![Vec2::new(-0.2, -0.7), Vec2::new(0.2, -0.7)],
-        Form::Machine | Form::Ship | Form::Train => return,
+        Form::Crane => vec![Vec2::new(-0.05, -1.12), Vec2::new(0.05, -1.12)],
+        Form::Bat => vec![Vec2::new(-0.12, -0.62), Vec2::new(0.12, -0.62)],
+        Form::Sphinx => vec![Vec2::new(-0.1, -0.88), Vec2::new(0.1, -0.88)],
+        Form::Fan | Form::Machine | Form::Ship | Form::Train => return,
     };
     // Le serpent qui se ramasse tremble, et ses yeux flamboient.
     let (c, eye) = match boss.lunge {
