@@ -19,7 +19,7 @@ use averse::bulletml::direction_vec;
 use averse::sim::boss::{BRIDGE_HALF, Boss, Car, FAN_OPEN, Form, fan_point};
 use averse::sim::enemy::{Enemy, Hull, Size, Unit};
 use averse::sim::terrain::{Biome, Terrain};
-use averse::sim::{HALF_H, HALF_W, Mode};
+use averse::sim::{Craft, HALF_H, HALF_W, Mode};
 
 /// Lumière : d'où vient le jour, dans le plan de l'écran.
 const LIGHT: Vec2 = Vec2::new(-0.6, 0.8);
@@ -34,6 +34,7 @@ const PINE: Vec3 = Vec3::new(0.12, 0.22, 0.16);
 const BOAT: Vec3 = Vec3::new(0.74, 0.71, 0.64);
 const TURRET: Vec3 = Vec3::new(0.55, 0.2, 0.17);
 const PLANE: Vec3 = Vec3::new(0.86, 0.92, 0.96);
+const MIRROR_PLANE: Vec3 = Vec3::new(0.95, 0.86, 1.0);
 const CRANE: Vec3 = Vec3::new(0.86, 0.5, 0.3);
 const PINWHEEL: Vec3 = Vec3::new(0.82, 0.36, 0.55);
 const STAR: Vec3 = Vec3::new(0.58, 0.42, 0.86);
@@ -189,7 +190,10 @@ pub fn paint(sim: Res<crate::Sim>, paper: Res<Paper>, mut meshes: ResMut<Assets<
         enemy(&mut f, e);
     }
     if game.mode == Mode::Playing && crate::render::player_shown(game) {
-        plane(&mut f, game.player.pos);
+        match game.player.craft {
+            Craft::Classic => plane(&mut f, game.player.pos),
+            Craft::Mirror => mirror_plane(&mut f, game.player.pos),
+        }
     }
     if let Some(mut mesh) = meshes.get_mut(&paper.0) {
         *mesh = f.into_mesh();
@@ -977,6 +981,35 @@ fn plane(f: &mut Facets, c: Vec2) {
             at(3.0 * side, -9.0),
             at(0.0, -11.0),
             PLANE * 0.8 * shade(Vec2::new(-side, 0.0)),
+        );
+    }
+}
+
+/// Le miroir : une aile volante en losange, argentée, aux pointes
+/// rabattues vers l'arrière.
+fn mirror_plane(f: &mut Facets, c: Vec2) {
+    let at = |x: f32, y: f32| c + Vec2::new(x, y);
+    let nose = at(0.0, 13.0);
+    let tail = at(0.0, -7.0);
+    for side in [1.0, -1.0] {
+        let tip = at(15.0 * side, -11.0);
+        f.tri(
+            nose,
+            tip,
+            at(4.0 * side, -4.0),
+            MIRROR_PLANE * shade(Vec2::new(side, 0.5)),
+        );
+        f.tri(
+            nose,
+            at(4.0 * side, -4.0),
+            tail,
+            MIRROR_PLANE * 0.75 * shade(Vec2::new(-side, 0.2)),
+        );
+        f.tri(
+            at(4.0 * side, -4.0),
+            tip,
+            tail,
+            MIRROR_PLANE * 0.6 * shade(Vec2::new(side, -0.6)),
         );
     }
 }

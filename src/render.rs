@@ -10,7 +10,7 @@ use averse::bulletml::direction_vec;
 use averse::bulletml::{Shape, Tint};
 use averse::sim::boss::{Boss, Form, Lunge};
 use averse::sim::enemy::{Enemy, Size, Unit};
-use averse::sim::player::{BOMB_FRAMES, GRAZE, HITBOX, ShotKind};
+use averse::sim::player::{BOMB_FRAMES, Craft, GRAZE, HITBOX, MIRROR_FRAMES, ShotKind};
 use averse::sim::{
     BULLET_RADIUS, Blast, Bullet, DANGER_RADIUS, DILATED_SPEED, DILATION_FRAMES, Dilation, Game,
     HALF_H, HALF_W, LASER_HALF_WIDTH, LASER_LENGTH, LaserPhase, Mode, RAY_WARN, Source,
@@ -19,6 +19,8 @@ use averse::sim::{
 pub const BACKGROUND: Color = Color::srgb(0.02, 0.02, 0.05);
 const FRAME: Color = Color::srgb(0.3, 0.35, 0.5);
 const PLANE: Color = Color::srgb(0.45, 0.95, 1.0);
+/// L'argent du miroir, un peu rosé.
+const MIRROR: Color = Color::srgb(0.95, 0.85, 1.0);
 const SHOT: Color = Color::srgb(0.7, 1.0, 0.9);
 const LOCK: Color = Color::srgb(0.4, 1.0, 0.75);
 
@@ -130,6 +132,17 @@ pub fn draw_scene(gizmos: &mut Gizmos, game: &Game) {
             // Laser chercheur : un trait lumineux qui laisse une traîne.
             ShotKind::Laser => gizmos.line_2d(s.pos, s.pos - s.vel * 2.2, glow(LOCK, 2.2)),
             ShotKind::Bullet => gizmos.line_2d(s.pos, s.pos - s.vel * 0.8, SHOT.with_alpha(0.7)),
+            // Renvoyé par le miroir : une perle argentée et sa traîne.
+            ShotKind::Reflected => {
+                gizmos.line_2d(
+                    s.pos,
+                    s.pos - s.vel * 1.2,
+                    glow(MIRROR, 1.6).with_alpha(0.6),
+                );
+                gizmos
+                    .circle_2d(s.pos, 2.5, glow(MIRROR, 2.0))
+                    .resolution(8);
+            }
         }
     }
     // Les lasers d'abord : les projectiles restent lisibles par-dessus.
@@ -455,6 +468,10 @@ fn draw_player(gizmos: &mut Gizmos, game: &Game) {
             .circle_2d(c, GRAZE, PLANE.with_alpha(0.25))
             .resolution(24);
     }
+    if p.craft == Craft::Mirror {
+        draw_mirror(gizmos, game);
+        return;
+    }
     if p.bomb > 0 {
         let k = 1.0 - p.bomb as f32 / BOMB_FRAMES as f32;
         for ring in 0..3 {
@@ -465,6 +482,52 @@ fn draw_player(gizmos: &mut Gizmos, game: &Game) {
         }
     }
 }
+
+/// Le miroir : sa charge en arc autour de l'avion, qui bat quand elle est
+/// pleine ; pendant l'onde, une bulle autour de l'avion et le front de
+/// l'onde qui balaie l'écran.
+fn draw_mirror(gizmos: &mut Gizmos, game: &Game) {
+    let p = &game.player;
+    let c = p.pos;
+    let t = game.frame as f32;
+    if let Some(radius) = game.mirror_radius() {
+        let fade = p.bomb as f32 / MIRROR_FRAMES as f32;
+        gizmos
+            .circle_2d(c, 22.0, glow(MIRROR, 1.8).with_alpha(0.4 + 0.5 * fade))
+            .resolution(24);
+        if radius < MIRROR_REACH_SHOWN {
+            for (k, hue) in [(0.0, 190.0), (6.0, 280.0), (12.0, 330.0)] {
+                gizmos
+                    .circle_2d(
+                        c,
+                        (radius - k).max(0.0),
+                        glow(Color::hsl(hue, 0.8, 0.75), 1.6).with_alpha(0.8),
+                    )
+                    .resolution(64);
+            }
+        }
+        return;
+    }
+    let r = 20.0;
+    if p.charge >= 1.0 {
+        let beat = 0.6 + 0.4 * (t * 0.15).sin();
+        gizmos
+            .circle_2d(c, r, glow(MIRROR, 1.6).with_alpha(beat))
+            .resolution(24);
+    } else if p.charge > 0.0 {
+        gizmos
+            .arc_2d(
+                Isometry2d::from_translation(c),
+                p.charge * TAU,
+                r,
+                MIRROR.with_alpha(0.45),
+            )
+            .resolution(24);
+    }
+}
+
+/// Au-delà, l'onde est sortie de l'écran.
+const MIRROR_REACH_SHOWN: f32 = 2.0 * (HALF_W + HALF_H);
 
 /// Les ennemis d'en bas sont pliés dans le décor (`paper`) ; il ne reste
 /// ici que leurs canons, et le sillage des bateaux.

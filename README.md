@@ -21,7 +21,7 @@ Aucun paquet système n'est nécessaire : ni son, ni manette, ni Wayland natif
 | Bouger      | flèches                                           |
 | Tirer       | Z (QWERTY), W (AZERTY) ou Espace                  |
 | Mode lent   | Maj : tir concentré, point touchable, visée auto  |
-| Bombe       | X : efface les projectiles et protège un instant  |
+| Bombe       | X : efface ou renvoie les tirs, protège           |
 | Pause       | P                                                 |
 | Musique     | M (coupe ou remet la musique)                     |
 | Plein écran | F11 ou Alt+Entrée                                 |
@@ -43,8 +43,20 @@ l'avion verrouille jusqu'à quatre cibles devant lui (un viseur se resserre
 sur chacune) et, en tirant, leur envoie des lasers à tête chercheuse, en
 plus de son tir concentré.
 
-Trois bombes, rendues à chaque vie perdue. Frôler un projectile
-sans le toucher rapporte des points.
+**Deux avions**, au choix sur l'écran titre :
+
+- le **classique** a trois bombes, rendues à chaque vie perdue, qui
+  effacent l'écran et frappent tout ce qui s'y trouve ;
+- le **miroir**, une aile argentée, n'a qu'une bombe, qui se charge en
+  frôlant les projectiles (un arc autour de l'avion montre la charge, il
+  bat quand elle est pleine ; 60 frôlements la remplissent). Son onde part
+  de l'avion et couvre l'écran en une demi-seconde : tant qu'elle dure,
+  l'avion est invulnérable, et chaque projectile qu'elle atteint est
+  renvoyé à qui l'a tiré, le boss ou l'ennemi le plus proche, en perle
+  argentée à tête chercheuse. Les lasers, eux, se brisent. Une vie perdue
+  laisse au moins une demi-charge.
+
+Frôler un projectile sans le toucher rapporte des points.
 
 **Continues.** La dernière vie perdue, « CONTINUER ? » compte de 9 à 0 :
 le tir repart à l'endroit même avec toutes ses vies, X passe au chiffre

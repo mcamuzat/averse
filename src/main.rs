@@ -22,8 +22,8 @@ use bevy::window::{MonitorSelection, PrimaryWindow, WindowMode, WindowResolution
 use averse::audio::music::Cue;
 use averse::sim::stage::{SECTIONS, stage_seed};
 use averse::sim::{
-    Firing, Game, HALF_H, HALF_W, Input, Levels, Message, Mode, Revenge, SpellOutcome, TitleRow,
-    extend_at,
+    Craft, Firing, Game, HALF_H, HALF_W, Input, Levels, Message, Mode, Revenge, SpellOutcome,
+    TitleRow, extend_at,
 };
 
 /// Marge autour de l'aire de jeu, et largeur du panneau de droite.
@@ -218,6 +218,19 @@ mod snapshot {
     ) {
         sim.0.player.grace = 10;
         snap.frames -= 1;
+        // AVERSE_SNAPSHOT_MIRROR=n : l'avion miroir lance son onde `n`
+        // images avant la capture.
+        let mirror = std::env::var("AVERSE_SNAPSHOT_MIRROR").ok();
+        if let Some(n) = mirror.and_then(|n| n.parse::<i32>().ok()) {
+            let game = &mut sim.0;
+            game.player.craft = averse::sim::Craft::Mirror;
+            if snap.frames == n {
+                game.player.charge = 1.0;
+                game.bomb();
+            } else if snap.frames > n {
+                game.player.charge = 0.7;
+            }
+        }
         if snap.frames == 0 {
             let path = snap.path.clone();
             commands
@@ -651,12 +664,21 @@ fn settings(game: &Game) -> String {
                 TitleRow::Levels => ("Niveaux", levels_choice(game.levels)),
                 TitleRow::Firing => ("Tirs ennemis", firing_choice(game.firing)),
                 TitleRow::Revenge => ("Tirs de vengeance", revenge_choice(game.revenge)),
+                TitleRow::Craft => ("Avion", craft_choice(game.craft)),
             };
             let mark = if row == game.title_row { "▸ " } else { "  " };
             format!("{mark}{title}\n{value}")
         })
         .collect::<Vec<_>>()
         .join("\n\n")
+}
+
+fn craft_choice(craft: Craft) -> String {
+    let text = match craft {
+        Craft::Classic => "CLASSIQUE : 3 bombes qui effacent tout",
+        Craft::Mirror => "MIROIR : frôler charge une onde\n  qui renvoie les tirs",
+    };
+    choice(text, craft.shifted(-1) != craft, craft.shifted(1) != craft)
 }
 
 fn revenge_choice(revenge: Revenge) -> String {
@@ -689,6 +711,15 @@ fn levels_choice(levels: Levels) -> String {
     match levels {
         Levels::Random => "ALÉATOIRES : chaque partie est neuve".into(),
         Levels::Fixed => "FIXES : toujours les mêmes".into(),
+    }
+}
+
+/// La réserve de bombes : un nombre, ou la charge du miroir.
+fn bomb_line(p: &averse::sim::player::Player) -> String {
+    match p.craft {
+        Craft::Classic => format!("BOMBES   {}", p.bombs),
+        Craft::Mirror if p.charge >= 1.0 => "MIROIR   PRÊT !".into(),
+        Craft::Mirror => format!("MIROIR   {:.0} %", (p.charge * 100.0).floor()),
     }
 }
 
@@ -748,8 +779,9 @@ fn update_text(
     if let Ok(mut text) = panel.single_mut() {
         let p = &game.player;
         let mut s = format!(
-            "AVERSE · {}\nniveaux {}\ntirs {}\nvengeance {}\n\nDÉCOR : {}\n\nRECORD\n{}\nSCORE\n{}\nVIE EN PLUS À\n{}\n\nVIES     {}\nBOMBES   {}\nFRÔLÉS   {}\nCONTINUES {}\n\nNIVEAU {}\nSECTION {}/{}",
+            "AVERSE · {}\navion {}\nniveaux {}\ntirs {}\nvengeance {}\n\nDÉCOR : {}\n\nRECORD\n{}\nSCORE\n{}\nVIE EN PLUS À\n{}\n\nVIES     {}\n{}\nFRÔLÉS   {}\nCONTINUES {}\n\nNIVEAU {}\nSECTION {}/{}",
             game.difficulty.label(),
+            game.craft.label().to_lowercase(),
             game.levels.label().to_lowercase(),
             game.firing.label().to_lowercase(),
             game.revenge.label().to_lowercase(),
@@ -758,7 +790,7 @@ fn update_text(
             game.score,
             extend_at(game.extends()),
             p.lives,
-            p.bombs,
+            bomb_line(p),
             game.graze,
             game.continues,
             game.plan.number,

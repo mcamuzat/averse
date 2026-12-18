@@ -17,7 +17,8 @@ use crate::bulletml::{Ctx, Mover, Runner, Shape, Shot, Tint, aim_angle, directio
 use boss::{Boss, BossEvent, Form, PhaseEnd, Scene};
 use enemy::{Enemy, Motion, Size};
 use patterns::Pattern;
-use player::{GRAZE, HITBOX, Player, PlayerShot, ShotKind};
+pub use player::Craft;
+use player::{GRAZE, HITBOX, MIRROR_FRAMES, Player, PlayerShot, ShotKind};
 use rng::Rng;
 use spell::SpellCard;
 use stage::{INTRO_FRAMES, Section, StagePlan, WAVE_FRAMES};
@@ -63,6 +64,15 @@ pub enum Dilation {
 const GRAZE_SCORE: u64 = 50;
 /// Dégâts par image d'une bombe sur ce qui est à l'écran.
 const BOMB_DAMAGE: f32 = 0.35;
+/// L'onde du miroir s'étend en `MIRROR_SPREAD` images jusqu'à couvrir tout
+/// l'écran.
+const MIRROR_SPREAD: f32 = 30.0;
+const MIRROR_REACH: f32 = 2.0 * (HALF_W + HALF_H);
+/// Un projectile renvoyé.
+const REFLECT_SPEED: f32 = 8.0;
+const REFLECT_DAMAGE: f32 = 0.8;
+const REFLECT_LIFE: u32 = 150;
+const REFLECT_SCORE: u64 = 20;
 /// Durée d'affichage d'un message, en images.
 const MESSAGE_FRAMES: u32 = 150;
 
@@ -127,14 +137,16 @@ pub enum TitleRow {
     Levels,
     Firing,
     Revenge,
+    Craft,
 }
 
 impl TitleRow {
-    pub const ALL: [TitleRow; 4] = [
+    pub const ALL: [TitleRow; 5] = [
         TitleRow::Difficulty,
         TitleRow::Levels,
         TitleRow::Firing,
         TitleRow::Revenge,
+        TitleRow::Craft,
     ];
 
     fn shifted(self, step: i32) -> Self {
@@ -450,6 +462,8 @@ pub enum Sound {
     Dilation,
     /// Un rayon du mode sniper part.
     Ray,
+    /// L'onde du miroir renvoie des projectiles.
+    Reflect,
     /// Une spell card capturée : sans perdre de vie ni bomber.
     SpellCaptured,
     ExtraLife,
@@ -606,6 +620,7 @@ pub struct Game {
     pub levels: Levels,
     pub firing: Firing,
     pub revenge: Revenge,
+    pub craft: Craft,
     /// Le fusil à rayon du boss, en mode sniper, tant qu'il se bat.
     raygun: Option<Runner>,
     pub title_row: TitleRow,
@@ -619,7 +634,7 @@ impl Game {
         Self {
             mode: Mode::Title,
             paused: false,
-            player: Player::new(Difficulty::default().lives()),
+            player: Player::new(Difficulty::default().lives(), Craft::default()),
             plan: StagePlan::generate(1, 0),
             section: 0,
             section_frame: 0,
@@ -654,6 +669,7 @@ impl Game {
             levels: Levels::default(),
             firing: Firing::default(),
             revenge: Revenge::default(),
+            craft: Craft::default(),
             raygun: None,
             title_row: TitleRow::default(),
             run_seed: 0,
@@ -682,7 +698,7 @@ impl Game {
 
     /// Commence une partie au niveau donné.
     pub fn start(&mut self, stage: u32) {
-        self.player = Player::new(self.difficulty.lives());
+        self.player = Player::new(self.difficulty.lives(), self.craft);
         self.run_seed = match self.levels {
             // Jamais 0, réservé au mode fixe.
             Levels::Random => self.rng.next_u64() | 1,
@@ -734,6 +750,7 @@ impl Game {
                     TitleRow::Levels => self.levels = self.levels.toggled(),
                     TitleRow::Firing => self.firing = self.firing.shifted(input.menu),
                     TitleRow::Revenge => self.revenge = self.revenge.shifted(input.menu),
+                    TitleRow::Craft => self.craft = self.craft.shifted(input.menu),
                 }
             }
             if input.start {
@@ -772,12 +789,8 @@ impl Game {
                 self.sounds.push(Sound::Shot);
             }
         }
-        if input.bomb && self.player.try_bomb() {
-            self.spoil_spell();
-            self.clear_bullets();
-            self.sounds.push(Sound::Bomb);
-            let at = self.player.pos;
-            self.explode(at, 5.0, Source::Boss);
+        if input.bomb {
+            self.bomb();
         }
 
         self.advance_section();
@@ -787,7 +800,10 @@ impl Game {
         self.update_bullets();
         self.update_shots();
         if self.player.bomb > 0 {
-            self.bomb_tick();
+            match self.player.craft {
+                Craft::Classic => self.bomb_tick(),
+                Craft::Mirror => self.mirror_tick(),
+            }
         }
         self.check_player();
         self.check_extend();
@@ -812,7 +828,7 @@ impl Game {
             if self.player.lives < MAX_LIVES {
                 self.player.lives += 1;
             } else {
-                self.player.bombs += 1;
+                self.player.gain_bomb();
             }
             self.sounds.push(Sound::ExtraLife);
             self.say(Message::ExtraLife);
@@ -1398,6 +1414,101 @@ impl Game {
         }
     }
 
+    /// Déclenche une bombe, si l'avion en a une prête : le classique
+    /// efface l'écran d'un coup, le miroir lance son onde.
+    pub fn bomb(&mut self) {
+        if !self.player.try_bomb() {
+            return;
+        }
+        self.spoil_spell();
+        self.sounds.push(Sound::Bomb);
+        let at = self.player.pos;
+        match self.player.craft {
+            Craft::Classic => {
+                self.clear_bullets();
+                self.explode(at, 5.0, Source::Boss);
+            }
+            Craft::Mirror => self.explode(at, 2.5, Source::Boss),
+        }
+    }
+
+    /// Le rayon de l'onde du miroir, qui s'étend depuis l'avion.
+    pub fn mirror_radius(&self) -> Option<f32> {
+        (self.player.craft == Craft::Mirror && self.player.bomb > 0).then(|| {
+            let elapsed = (MIRROR_FRAMES - self.player.bomb) as f32;
+            (elapsed / MIRROR_SPREAD).min(1.0) * MIRROR_REACH
+        })
+    }
+
+    /// L'onde du miroir renvoie chaque projectile qu'elle atteint : vers le
+    /// boss s'il vient de lui, sinon vers l'ennemi le plus proche ; s'il n'y
+    /// a personne, il repart d'où il venait. Les lasers, eux, se brisent.
+    fn mirror_tick(&mut self) {
+        let Some(radius) = self.mirror_radius() else {
+            return;
+        };
+        let at = self.player.pos;
+        let boss = self
+            .boss
+            .as_ref()
+            .filter(|b| !b.entering)
+            .map(|b| (Aim::Boss, b.pos));
+        let enemies: Vec<(Aim, Vec2)> = self
+            .enemies
+            .iter()
+            .filter(|e| e.hp > 0.0 && e.id != 0)
+            .filter(|e| e.mover.pos.x.abs() < HALF_W && e.mover.pos.y.abs() < HALF_H)
+            .map(|e| (Aim::Enemy(e.id), e.mover.pos))
+            .collect();
+        let (reached, kept): (Vec<Bullet>, Vec<Bullet>) = std::mem::take(&mut self.bullets)
+            .into_iter()
+            .partition(|b| b.mover.pos.distance(at) <= radius);
+        self.bullets = kept;
+        let mut reflected = 0;
+        for b in reached {
+            if b.shape == Shape::Laser {
+                burst(
+                    &mut self.sparks,
+                    &mut self.rng,
+                    b.mover.pos,
+                    1,
+                    1.5,
+                    20,
+                    b.source,
+                );
+                continue;
+            }
+            let pos = b.mover.pos;
+            let nearest = enemies
+                .iter()
+                .min_by(|x, y| x.1.distance(pos).total_cmp(&y.1.distance(pos)))
+                .copied();
+            let target = match b.source {
+                Source::Boss => boss.or(nearest),
+                Source::Enemy(_) => nearest.or(boss),
+            };
+            let away = (pos - at).normalize_or(Vec2::Y);
+            let dir = target.map_or(away, |(_, p)| {
+                // Il part en s'écartant de l'avion, puis s'incurve vers sa
+                // cible.
+                (away + (p - pos).normalize_or(Vec2::Y)).normalize_or(Vec2::Y)
+            });
+            self.shots.push(PlayerShot {
+                pos,
+                vel: dir * REFLECT_SPEED,
+                damage: REFLECT_DAMAGE,
+                kind: ShotKind::Reflected,
+                homing: target.map(|(aim, _)| aim),
+                life: REFLECT_LIFE,
+            });
+            reflected += 1;
+        }
+        if reflected > 0 {
+            self.score += reflected * REFLECT_SCORE;
+            self.sounds.push(Sound::Reflect);
+        }
+    }
+
     fn bomb_tick(&mut self) {
         self.clear_bullets();
         for e in &mut self.enemies {
@@ -1419,6 +1530,7 @@ impl Game {
         let at = self.player.pos;
         // Frôler rapporte des points, même invulnérable.
         let mut grazed = false;
+        let grazes_before = self.graze;
         for b in &mut self.bullets {
             if !b.grazed && b.distance(at).is_some_and(|d| d < GRAZE) {
                 b.grazed = true;
@@ -1430,6 +1542,7 @@ impl Game {
         if grazed {
             self.sounds.push(Sound::Graze);
         }
+        self.player.grazed(self.graze - grazes_before);
         if !self.player.vulnerable() {
             return;
         }
@@ -1497,7 +1610,7 @@ impl Game {
     /// continues utilisés.
     fn continue_game(&mut self) {
         self.continues += 1;
-        self.player = Player::new(self.difficulty.lives());
+        self.player = Player::new(self.difficulty.lives(), self.craft);
         self.score = u64::from(self.continues.min(9));
         // Le score repart de zéro : les paliers de vie aussi.
         self.extends = 0;
@@ -2185,7 +2298,10 @@ mod tests {
                 g.score,
                 slowed * 100 / fight.max(1)
             );
-            println!("  pic de projectiles à l'écran : {peak}");
+            println!(
+                "  pic de projectiles à l'écran : {peak}, frôlés : {}",
+                g.graze
+            );
         }
     }
 
@@ -2243,6 +2359,58 @@ mod tests {
             age: 0,
             mark: None,
         }
+    }
+
+    #[test]
+    fn the_mirror_wave_sends_bullets_back_to_their_shooter() {
+        let mut g = playing();
+        g.player = Player::new(3, Craft::Mirror);
+        g.player.grace = 0;
+        g.player.pos = Vec2::new(0.0, -200.0);
+        g.boss = None;
+        let mut e = Enemy::flyer(
+            Size::Middle,
+            Vec2::new(120.0, 150.0),
+            Pattern::MoveHover,
+            Pattern::SmallAimed,
+            false,
+        );
+        e.id = 42;
+        e.hp = 500.0;
+        e.avenger = false;
+        g.enemies = vec![e];
+        let mut near = still_bullet(g.player.pos + Vec2::new(0.0, 30.0));
+        near.source = Source::Enemy(Size::Middle);
+        // Celui-ci est sur l'avion : il tuerait sans l'onde.
+        let on_plane = still_bullet(g.player.pos);
+        // Sans charge, rien ne part.
+        g.bullets.clear();
+        g.step(&Input {
+            bomb: true,
+            ..Input::default()
+        });
+        assert_eq!(g.player.bomb, 0);
+        g.bullets = vec![near, on_plane];
+        let lives = g.player.lives;
+        g.player.charge = 1.0;
+        g.player.grace = 0;
+        g.step(&Input {
+            bomb: true,
+            ..Input::default()
+        });
+        assert_eq!(g.player.charge, 0.0);
+        let mut homing = false;
+        for _ in 0..60 {
+            homing |= g
+                .shots
+                .iter()
+                .any(|s| s.kind == ShotKind::Reflected && s.homing == Some(Aim::Enemy(42)));
+            g.step(&Input::default());
+        }
+        assert!(homing, "renvoyé vers l'ennemi qui l'a tiré");
+        assert_eq!(g.player.lives, lives, "invulnérable pendant l'onde");
+        let hp = g.enemies.iter().find(|e| e.id == 42).map_or(0.0, |e| e.hp);
+        assert!(hp < 500.0, "touché par son propre tir");
     }
 
     #[test]

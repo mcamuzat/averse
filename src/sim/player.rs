@@ -27,7 +27,54 @@ pub enum ShotKind {
     Bullet,
     /// Laser à tête chercheuse de l'avion.
     Laser,
+    /// Un projectile ennemi renvoyé par la bombe du miroir.
+    Reflected,
 }
+
+/// L'avion choisi sur l'écran titre.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Craft {
+    /// Trois bombes par vie, qui effacent l'écran et frappent tout.
+    #[default]
+    Classic,
+    /// Une seule bombe, qui se charge en frôlant les projectiles : son
+    /// onde rend l'avion invulnérable et renvoie chaque projectile qu'elle
+    /// touche à l'ennemi qui l'a tiré.
+    Mirror,
+}
+
+impl Craft {
+    pub const ALL: [Craft; 2] = [Craft::Classic, Craft::Mirror];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Craft::Classic => "CLASSIQUE",
+            Craft::Mirror => "MIROIR",
+        }
+    }
+
+    pub fn shifted(self, step: i32) -> Self {
+        let i = Self::ALL.iter().position(|&c| c == self).expect("recensé") as i32;
+        Self::ALL[(i + step).clamp(0, Self::ALL.len() as i32 - 1) as usize]
+    }
+
+    /// Durée de sa bombe, en images.
+    pub fn bomb_frames(self) -> u32 {
+        match self {
+            Craft::Classic => BOMB_FRAMES,
+            Craft::Mirror => MIRROR_FRAMES,
+        }
+    }
+}
+
+/// Durée de l'onde du miroir, en images : l'avion est invulnérable tout ce
+/// temps.
+pub const MIRROR_FRAMES: u32 = 100;
+/// Charge gagnée par projectile frôlé : une bombe tous les `1 / MIRROR_CHARGE`
+/// frôlements.
+pub const MIRROR_CHARGE: f32 = 1.0 / 60.0;
+/// Charge laissée après une vie perdue.
+const MIRROR_RESPAWN_CHARGE: f32 = 0.5;
 
 /// Un tir du joueur.
 #[derive(Debug, Clone)]
@@ -66,10 +113,13 @@ pub struct Player {
     /// Images restantes de bombe active.
     pub bomb: u32,
     pub focused: bool,
+    pub craft: Craft,
+    /// Le miroir : la charge de sa bombe, de 0 à 1.
+    pub charge: f32,
 }
 
 impl Player {
-    pub fn new(lives: u32) -> Self {
+    pub fn new(lives: u32, craft: Craft) -> Self {
         Self {
             pos: Self::spawn_point(),
             lives,
@@ -78,6 +128,31 @@ impl Player {
             grace: RESPAWN_GRACE,
             bomb: 0,
             focused: false,
+            craft,
+            charge: 0.0,
+        }
+    }
+
+    /// Le miroir charge sa bombe en frôlant ; le classique n'en tire rien.
+    pub fn grazed(&mut self, count: u32) {
+        if self.craft == Craft::Mirror {
+            self.charge = (self.charge + count as f32 * MIRROR_CHARGE).min(1.0);
+        }
+    }
+
+    /// Une bombe en réserve : une vie en plus au maximum de vies.
+    pub fn gain_bomb(&mut self) {
+        match self.craft {
+            Craft::Classic => self.bombs += 1,
+            Craft::Mirror => self.charge = 1.0,
+        }
+    }
+
+    /// Une bombe est-elle prête ?
+    pub fn bomb_ready(&self) -> bool {
+        match self.craft {
+            Craft::Classic => self.bombs > 0,
+            Craft::Mirror => self.charge >= 1.0,
         }
     }
 
@@ -121,11 +196,14 @@ impl Player {
 
     /// Déclenche une bombe si possible.
     pub fn try_bomb(&mut self) -> bool {
-        if self.bombs == 0 || self.bomb > 0 {
+        if !self.bomb_ready() || self.bomb > 0 {
             return false;
         }
-        self.bombs -= 1;
-        self.bomb = BOMB_FRAMES;
+        match self.craft {
+            Craft::Classic => self.bombs -= 1,
+            Craft::Mirror => self.charge = 0.0,
+        }
+        self.bomb = self.craft.bomb_frames();
         true
     }
 
@@ -137,6 +215,7 @@ impl Player {
         }
         self.lives -= 1;
         self.bombs = START_BOMBS;
+        self.charge = self.charge.max(MIRROR_RESPAWN_CHARGE);
         self.grace = RESPAWN_GRACE;
         self.pos = Self::spawn_point();
         true
@@ -145,7 +224,7 @@ impl Player {
 
 impl Default for Player {
     fn default() -> Self {
-        Self::new(START_LIVES)
+        Self::new(START_LIVES, Craft::Classic)
     }
 }
 
@@ -177,6 +256,27 @@ mod tests {
         assert!(p.try_bomb());
         p.bomb = 0;
         assert!(!p.try_bomb(), "trois bombes seulement");
+    }
+
+    #[test]
+    fn the_mirror_charges_its_single_bomb_by_grazing() {
+        let mut p = Player::new(START_LIVES, Craft::Mirror);
+        assert!(!p.try_bomb(), "pas chargée");
+        p.grazed(59);
+        assert!(!p.try_bomb());
+        p.grazed(1);
+        assert!(p.try_bomb());
+        assert_eq!((p.charge, p.bomb), (0.0, MIRROR_FRAMES));
+        assert!(!p.vulnerable(), "invulnérable pendant l'onde");
+        // Le classique ne charge rien, le miroir n'use pas de bombes.
+        let mut c = Player::default();
+        c.grazed(100);
+        assert_eq!(c.charge, 0.0);
+        // Une vie perdue laisse au moins une demi-charge.
+        p.bomb = 0;
+        p.grace = 0;
+        assert!(p.lose_life());
+        assert_eq!(p.charge, 0.5);
     }
 
     #[test]

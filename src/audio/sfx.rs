@@ -15,6 +15,7 @@ pub fn cooldown(sound: Sound) -> f32 {
         Sound::Lock => 0.05,
         Sound::Laser => 0.1,
         Sound::Ray => 0.05,
+        Sound::Reflect => 0.06,
         Sound::Explosion(Size::Small) => 0.03,
         Sound::Explosion(_) => 0.02,
         _ => 0.0,
@@ -175,6 +176,13 @@ pub fn tones(sound: Sound, rng: &mut Rng, out: &mut Vec<Tone>) {
                 .glide(400.0, 0.12)
                 .filter(9_000.0, 1_000.0, 0.3)
                 .length(0.15)
+                .pan(pan),
+        ),
+        // L'onde du miroir : un tintement de verre qui remonte.
+        Sound::Reflect => out.push(
+            Tone::new(Wave::Sine, 1_400.0, 0.12, 0.1)
+                .glide(2_600.0, 0.1)
+                .length(0.14)
                 .pan(pan),
         ),
         Sound::Dilation => {
