@@ -1,0 +1,15 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Fusil à rayon du boss (mode sniper) : une salve de cibles qui suivent
+     l'avion à la trace, en plus de ses attaques. -->
+<action label="top">
+  <wait>90</wait>
+  <repeat><times>9999</times><action>
+    <repeat><times>3+$rank*2</times><action>
+      <fire><direction type="aim">0</direction><bullet shape="ray"/></fire>
+      <wait>16</wait>
+    </action></repeat>
+    <wait>150-$rank*50</wait>
+  </action></repeat>
+</action>
+</bulletml>

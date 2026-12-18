@@ -14,6 +14,7 @@ pub fn cooldown(sound: Sound) -> f32 {
         Sound::Graze => 0.05,
         Sound::Lock => 0.05,
         Sound::Laser => 0.1,
+        Sound::Ray => 0.05,
         Sound::Explosion(Size::Small) => 0.03,
         Sound::Explosion(_) => 0.02,
         _ => 0.0,
@@ -168,6 +169,14 @@ pub fn tones(sound: Sound, rng: &mut Rng, out: &mut Vec<Tone>) {
             }
         }
         // Carte capturée : un arpège rapide et brillant.
+        Sound::Ray => out.push(
+            // Un claquement sec et aigu qui file.
+            Tone::new(Wave::Saw, 3_200.0, 0.12, 0.09)
+                .glide(400.0, 0.12)
+                .filter(9_000.0, 1_000.0, 0.3)
+                .length(0.15)
+                .pan(pan),
+        ),
         Sound::Dilation => {
             // Le temps se distend : un souffle qui s'étouffe, et une note
             // grave qui plonge et s'étire.

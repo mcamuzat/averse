@@ -101,6 +101,10 @@ pub enum Shape {
     Star,
     /// Un kunai : une longue lame effilée dans le sens de sa course.
     Kunai,
+    /// Un rayon de fusil (mode sniper) : une cible se dessine là où il
+    /// vise, puis le coup part, presque instantané, dans sa direction. Sa
+    /// vitesse BulletML est ignorée.
+    Ray,
     /// Un rayon : il ne bouge pas, il s'annonce d'un trait fin puis
     /// s'allume sur toute sa longueur, dans sa direction (qui peut tourner).
     Laser,
@@ -117,6 +121,7 @@ impl Shape {
             "pellet" => Shape::Pellet,
             "star" => Shape::Star,
             "kunai" => Shape::Kunai,
+            "ray" => Shape::Ray,
             "laser" => Shape::Laser,
             other => return Err(format!("forme de projectile inconnue : « {other} »")),
         })

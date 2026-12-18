@@ -22,7 +22,7 @@ use bevy::window::{MonitorSelection, PrimaryWindow, WindowMode, WindowResolution
 use averse::audio::music::Cue;
 use averse::sim::stage::{SECTIONS, stage_seed};
 use averse::sim::{
-    Game, HALF_H, HALF_W, Input, Levels, Message, Mode, SpellOutcome, TitleRow, extend_at,
+    Firing, Game, HALF_H, HALF_W, Input, Levels, Message, Mode, SpellOutcome, TitleRow, extend_at,
 };
 
 /// Marge autour de l'aire de jeu, et largeur du panneau de droite.
@@ -539,12 +539,20 @@ fn settings(game: &Game) -> String {
                     choice(d.label(), d.shifted(-1) != d, d.shifted(1) != d),
                 ),
                 TitleRow::Levels => ("Niveaux", levels_choice(game.levels)),
+                TitleRow::Firing => ("Tirs ennemis", firing_choice(game.firing)),
             };
             let mark = if row == game.title_row { "▸ " } else { "  " };
             format!("{mark}{title}\n{value}")
         })
         .collect::<Vec<_>>()
         .join("\n\n")
+}
+
+fn firing_choice(firing: Firing) -> String {
+    match firing {
+        Firing::Normal => "NORMAUX : couronnes et spirales".into(),
+        Firing::Sniper => "SNIPER : une cible, puis le rayon".into(),
+    }
 }
 
 fn levels_choice(levels: Levels) -> String {
@@ -610,9 +618,10 @@ fn update_text(
     if let Ok(mut text) = panel.single_mut() {
         let p = &game.player;
         let mut s = format!(
-            "AVERSE · {}\nniveaux {}\n\nDÉCOR : {}\n\nRECORD\n{}\nSCORE\n{}\nVIE EN PLUS À\n{}\n\nVIES     {}\nBOMBES   {}\nFRÔLÉS   {}\nCONTINUES {}\n\nNIVEAU {}\nSECTION {}/{}",
+            "AVERSE · {}\nniveaux {}\ntirs {}\n\nDÉCOR : {}\n\nRECORD\n{}\nSCORE\n{}\nVIE EN PLUS À\n{}\n\nVIES     {}\nBOMBES   {}\nFRÔLÉS   {}\nCONTINUES {}\n\nNIVEAU {}\nSECTION {}/{}",
             game.difficulty.label(),
             game.levels.label().to_lowercase(),
+            game.firing.label().to_lowercase(),
             game.plan.terrain.biome.label(),
             game.hi_score.max(game.score),
             game.score,

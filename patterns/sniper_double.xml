@@ -1,0 +1,14 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Fusil à rayon (mode sniper) : deux coups qui se suivent, le second
+     visé là où l'avion s'est réfugié. -->
+<action label="top">
+  <wait>30+$rand*40</wait>
+  <repeat><times>99</times><action>
+    <fire><direction type="aim">0</direction><bullet shape="ray"/></fire>
+    <wait>22</wait>
+    <fire><direction type="aim">0</direction><bullet shape="ray"/></fire>
+    <wait>140-$rank*40</wait>
+  </action></repeat>
+</action>
+</bulletml>

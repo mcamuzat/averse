@@ -13,7 +13,7 @@ use averse::sim::enemy::{Enemy, Size, Unit};
 use averse::sim::player::{BOMB_FRAMES, GRAZE, HITBOX, ShotKind};
 use averse::sim::{
     BULLET_RADIUS, Blast, Bullet, DANGER_RADIUS, DILATED_SPEED, DILATION_FRAMES, Dilation, Game,
-    HALF_H, HALF_W, LASER_HALF_WIDTH, LASER_LENGTH, LaserPhase, Mode, Source,
+    HALF_H, HALF_W, LASER_HALF_WIDTH, LASER_LENGTH, LaserPhase, Mode, RAY_WARN, Source,
 };
 
 pub const BACKGROUND: Color = Color::srgb(0.02, 0.02, 0.05);
@@ -58,6 +58,7 @@ fn bullet_color(b: &Bullet, boss_hue: f32) -> Color {
         Shape::Pellet => 0.2,
         Shape::Star => 0.3,
         Shape::Kunai => -0.2,
+        Shape::Ray => 0.0,
     };
     match b.source {
         Source::Boss => {
@@ -227,8 +228,45 @@ fn draw_bullet(gizmos: &mut Gizmos, b: &Bullet, color: Color) {
                 .resolution(6);
             gizmos.line_2d(p, p + axis * 5.0, core);
         }
+        Shape::Ray => draw_ray(gizmos, b, color),
         Shape::Laser => {}
     }
+}
+
+/// Un rayon du mode sniper. D'abord sa cible, rouge, qui se resserre sur
+/// le point visé et clignote juste avant le coup, reliée au canon par un
+/// trait ténu ; puis le coup lui-même, une traînée éclatante.
+fn draw_ray(gizmos: &mut Gizmos, b: &Bullet, color: Color) {
+    let (p, axis) = (b.mover.pos, b.axis());
+    if b.age >= RAY_WARN {
+        gizmos.line_2d(p - axis * 40.0, p, glow(color, 3.0));
+        gizmos.line_2d(p - axis * 14.0, p, glow(Color::WHITE, 3.0));
+        return;
+    }
+    let Some(mark) = b.mark else {
+        return;
+    };
+    let k = b.age as f32 / RAY_WARN as f32;
+    let red = Color::srgb(1.0, 0.25, 0.2);
+    gizmos.line_2d(p, mark, red.with_alpha(0.1 + 0.25 * k));
+    gizmos
+        .circle_2d(p, 1.5 + 3.0 * k, glow(color, 1.5 + 2.0 * k))
+        .resolution(8);
+    let r = 18.0 - 11.0 * k;
+    // Le dernier quart, elle clignote : le coup va partir.
+    let blink = k > 0.75 && (b.age / 3).is_multiple_of(2);
+    let ring = if blink {
+        glow(Color::WHITE, 2.5)
+    } else {
+        glow(red, 1.6)
+    };
+    gizmos.circle_2d(mark, r, ring).resolution(20);
+    // Quatre crans qui tournent en se resserrant.
+    for q in 0..4 {
+        let d = Vec2::from_angle(k * 1.5 + q as f32 * TAU / 4.0);
+        gizmos.line_2d(mark + d * (r + 2.0), mark + d * (r + 7.0), ring);
+    }
+    gizmos.circle_2d(mark, 1.2, ring).resolution(6);
 }
 
 /// Un laser, comme dans Touhou : un trait fin qui palpite pour prévenir,

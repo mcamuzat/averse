@@ -15,6 +15,7 @@ use glam::Vec2;
 use crate::bulletml::{Ctx, Mover, Runner, Shape, Shot, Tint, aim_angle, direction_vec};
 use boss::{Boss, BossEvent, Form, PhaseEnd, Scene};
 use enemy::{Enemy, Motion, Size};
+use patterns::Pattern;
 use player::{GRAZE, HITBOX, Player, PlayerShot, ShotKind};
 use rng::Rng;
 use spell::SpellCard;
@@ -123,10 +124,11 @@ pub enum TitleRow {
     #[default]
     Difficulty,
     Levels,
+    Firing,
 }
 
 impl TitleRow {
-    pub const ALL: [TitleRow; 2] = [TitleRow::Difficulty, TitleRow::Levels];
+    pub const ALL: [TitleRow; 3] = [TitleRow::Difficulty, TitleRow::Levels, TitleRow::Firing];
 
     fn shifted(self, step: i32) -> Self {
         let i = Self::ALL.iter().position(|&r| r == self).expect("recensé") as i32;
@@ -156,6 +158,34 @@ impl Levels {
         match self {
             Levels::Random => Levels::Fixed,
             Levels::Fixed => Levels::Random,
+        }
+    }
+}
+
+/// Comment tirent les ennemis, choisi sur l'écran titre.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Firing {
+    /// Leurs motifs BulletML : couronnes, spirales, éventails.
+    #[default]
+    Normal,
+    /// Au fusil à rayon : une cible se dessine sur l'avion, puis le coup
+    /// part, presque instantané. Les boss gardent leurs attaques et y
+    /// ajoutent des salves de rayons, sauf pendant les spell cards.
+    Sniper,
+}
+
+impl Firing {
+    pub fn label(self) -> &'static str {
+        match self {
+            Firing::Normal => "NORMAUX",
+            Firing::Sniper => "SNIPER",
+        }
+    }
+
+    pub fn toggled(self) -> Self {
+        match self {
+            Firing::Normal => Firing::Sniper,
+            Firing::Sniper => Firing::Normal,
         }
     }
 }
@@ -229,9 +259,17 @@ pub struct Bullet {
     pub tint: Option<Tint>,
     /// Décalage de la teinte du boss, propre à la tourelle qui a tiré.
     pub hue_shift: f32,
-    /// Images depuis le tir : règle les étapes d'un laser.
+    /// Images depuis le tir : règle les étapes d'un laser et d'un rayon.
     pub age: u32,
+    /// La cible d'un rayon : le point visé, sur sa ligne de tir.
+    pub mark: Option<Vec2>,
 }
+
+/// Le rayon du mode sniper : sa cible s'annonce `RAY_WARN` images, puis il
+/// part à `RAY_SPEED` unités par image, trop vite pour qu'on l'esquive une
+/// fois lâché.
+pub const RAY_WARN: u32 = 45;
+pub const RAY_SPEED: f32 = 16.0;
 
 // Un laser, comme dans Touhou : un trait fin qui prévient, puis le rayon
 // allumé, puis il s'éteint. Il ne blesse qu'une fois allumé, et sur une
@@ -288,6 +326,9 @@ impl Bullet {
             Shape::Pellet => capsule(0.0, 2.0),
             Shape::Star => capsule(0.0, 3.5),
             Shape::Kunai => capsule(5.0, 2.0),
+            // Lâché, il touche sur tout le chemin parcouru dans l'image :
+            // assez rapide pour sauter par-dessus l'avion sinon.
+            Shape::Ray => (self.age >= RAY_WARN).then(|| (p - axis * RAY_SPEED, p, 2.0)),
             Shape::Laser => match self.laser_phase() {
                 Some(LaserPhase::Active) => Some((p, p + axis * LASER_LENGTH, LASER_HIT)),
                 _ => None,
@@ -349,6 +390,8 @@ pub enum Sound {
     SpellCard,
     /// Le temps se distend.
     Dilation,
+    /// Un rayon du mode sniper part.
+    Ray,
     /// Une spell card capturée : sans perdre de vie ni bomber.
     SpellCaptured,
     ExtraLife,
@@ -503,6 +546,9 @@ pub struct Game {
     pub dilation: Dilation,
     pub difficulty: Difficulty,
     pub levels: Levels,
+    pub firing: Firing,
+    /// Le fusil à rayon du boss, en mode sniper, tant qu'il se bat.
+    raygun: Option<Runner>,
     pub title_row: TitleRow,
     /// Graine des niveaux de la partie en cours (0 en mode fixe).
     pub run_seed: u64,
@@ -547,6 +593,8 @@ impl Game {
             dilation: Dilation::Ready,
             difficulty: Difficulty::default(),
             levels: Levels::default(),
+            firing: Firing::default(),
+            raygun: None,
             title_row: TitleRow::default(),
             run_seed: 0,
             rng: Rng::new(seed),
@@ -605,6 +653,7 @@ impl Game {
                 match self.title_row {
                     TitleRow::Difficulty => self.difficulty = self.difficulty.shifted(input.menu),
                     TitleRow::Levels => self.levels = self.levels.toggled(),
+                    TitleRow::Firing => self.firing = self.firing.toggled(),
                 }
             }
             if input.start {
@@ -744,6 +793,9 @@ impl Game {
                         })
                         .collect();
                     for mut e in spawns {
+                        if self.firing == Firing::Sniper {
+                            e.take_raygun();
+                        }
                         e.id = self.next_id;
                         self.next_id += 1;
                         self.enemies.push(e);
@@ -884,6 +936,23 @@ impl Game {
         let rng = &mut self.rng;
         let mut rand = || rng.unit();
         let event = boss.update(scene, self.player.pos, rank, &mut rand, &mut shots);
+        // En mode sniper, le boss tire aussi au fusil à rayon depuis son
+        // cœur, quand il se bat et hors spell card.
+        let fighting = !boss.entering && boss.pause == 0 && boss.active_spell().is_none();
+        if self.firing == Firing::Sniper && fighting {
+            let raygun = self
+                .raygun
+                .get_or_insert_with(|| Runner::new(Pattern::SniperBoss.program(), false));
+            let mut muzzle = Mover::new(boss.pos, 180.0, 0.0);
+            let mut ctx = Ctx {
+                target: self.player.pos,
+                rank,
+                rand: &mut rand,
+            };
+            raygun.step(&mut muzzle, &mut ctx, &mut shots);
+        } else {
+            self.raygun = None;
+        }
         let declared = boss.active_spell();
         add_bullets(
             &mut self.bullets,
@@ -976,6 +1045,7 @@ impl Game {
             bullets,
             rng,
             player,
+            sounds,
             ..
         } = self;
         let mut rand = || rng.unit();
@@ -999,9 +1069,23 @@ impl Game {
                 }));
             }
             // Un laser reste planté là où il est né ; seule sa direction
-            // peut tourner.
-            if b.shape != Shape::Laser {
-                b.mover.pos += b.mover.velocity() * scale;
+            // peut tourner. Un rayon attend que sa cible ait prévenu, puis
+            // file droit.
+            match b.shape {
+                Shape::Laser => {}
+                Shape::Ray => {
+                    let axis = b.axis();
+                    b.mark.get_or_insert_with(|| {
+                        b.mover.pos + axis * (player.pos - b.mover.pos).dot(axis).max(30.0)
+                    });
+                    if b.age == RAY_WARN {
+                        sounds.push(Sound::Ray);
+                    }
+                    if b.age >= RAY_WARN {
+                        b.mover.pos += axis * RAY_SPEED;
+                    }
+                }
+                _ => b.mover.pos += b.mover.velocity() * scale,
             }
         }
         bullets.retain(|b| {
@@ -1421,6 +1505,7 @@ fn add_bullets(bullets: &mut Vec<Bullet>, shots: Vec<(Shot, Source)>) {
         tint: shot.tint,
         hue_shift: shot.hue_shift,
         age: 0,
+        mark: None,
     }));
 }
 
@@ -1449,7 +1534,6 @@ fn burst(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::sim::patterns::Pattern;
 
     fn playing() -> Game {
         let mut g = Game::new(7);
@@ -1819,7 +1903,7 @@ mod tests {
 
         g.mode = Mode::Over;
         g.step(&Input {
-            row: 2,
+            row: 1,
             ..Input::default()
         });
         g.step(&Input {
@@ -1986,6 +2070,88 @@ mod tests {
             tint: None,
             hue_shift: 0.0,
             age: 0,
+            mark: None,
+        }
+    }
+
+    #[test]
+    fn a_ray_marks_its_target_waits_then_strikes_too_fast_to_dodge() {
+        let mut g = playing();
+        g.player.pos = Vec2::new(0.0, -250.0);
+        let lives = g.player.lives;
+        g.bullets = vec![Bullet {
+            shape: Shape::Ray,
+            ..still_bullet(Vec2::new(0.0, 200.0))
+        }];
+        for _ in 0..RAY_WARN - 1 {
+            g.player.grace = 0;
+            g.step(&Input::default());
+        }
+        let ray = &g.bullets[0];
+        assert_eq!(ray.mover.pos, Vec2::new(0.0, 200.0), "il attend");
+        let mark = ray.mark.expect("une cible");
+        assert!(mark.distance(g.player.pos) < 1.0, "sur l'avion : {mark}");
+        assert!(ray.hit_shape().is_none(), "la cible ne touche pas");
+        // Lâché, il traverse l'écran en une demi-seconde et ne saute pas
+        // par-dessus l'avion.
+        for _ in 0..30 {
+            g.step(&Input::default());
+        }
+        assert_eq!(g.player.lives, lives - 1);
+    }
+
+    #[test]
+    fn in_sniper_mode_enemies_fire_only_rays() {
+        let mut g = Game::new(7);
+        g.firing = Firing::Sniper;
+        g.start(1);
+        let mut rays = 0;
+        for _ in 0..3000 {
+            autopilot(&mut g, 1);
+            if g.boss.is_some() {
+                break;
+            }
+            assert!(g.bullets.iter().all(|b| b.shape == Shape::Ray));
+            rays += g.bullets.iter().filter(|b| b.age == 1).count();
+        }
+        assert!(rays > 10, "{rays} rayons");
+    }
+
+    #[test]
+    fn in_sniper_mode_the_boss_adds_rays_except_during_spell_cards() {
+        let mut g = playing();
+        g.firing = Firing::Sniper;
+        let plan = boss::BossPlan::generate(&mut Rng::new(3), 1, true, terrain::Biome::River, &[]);
+        let mut b = Boss::new(plan);
+        b.entering = false;
+        g.boss = Some(b);
+        let mut rays = 0;
+        for _ in 0..400 {
+            g.player.grace = 10;
+            g.step(&Input::default());
+            rays += g
+                .bullets
+                .iter()
+                .filter(|b| b.shape == Shape::Ray && b.source == Source::Boss && b.age == 1)
+                .count();
+        }
+        assert!(rays >= 3, "{rays} rayons");
+        let b = g.boss.as_mut().expect("le boss");
+        b.damage(b.hp);
+        b.pause = 0;
+        g.bullets.clear();
+        for _ in 0..400 {
+            g.player.grace = 10;
+            g.step(&Input::default());
+            if let Some(b) = &mut g.boss {
+                b.hp = 1e9;
+            }
+            // Les ennemis de la section peuvent tirer ; le boss, non.
+            assert!(
+                g.bullets
+                    .iter()
+                    .all(|b| b.shape != Shape::Ray || b.source != Source::Boss)
+            );
         }
     }
 

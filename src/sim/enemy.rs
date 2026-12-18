@@ -110,6 +110,21 @@ pub enum Unit {
 }
 
 impl Unit {
+    /// Le fusil à rayon du mode sniper : un coup pour les petits, deux
+    /// pour les moyens, trois en éventail pour les gros ; un coup pour les
+    /// unités au sol et les hélicoptères.
+    pub fn raygun(self) -> Pattern {
+        match self {
+            Unit::Flyer(Size::Middle) => Pattern::SniperDouble,
+            Unit::Flyer(Size::Large) | Unit::Boat(Hull::Barge) => Pattern::SniperFan,
+            Unit::Flyer(Size::Small)
+            | Unit::Helicopter
+            | Unit::Boat(Hull::Skiff)
+            | Unit::Turret
+            | Unit::Tank => Pattern::SniperSingle,
+        }
+    }
+
     pub fn hp(self) -> f32 {
         match self {
             Unit::Flyer(size) => size.hp(),
@@ -333,6 +348,14 @@ impl Enemy {
                 side == Side::Right,
             ),
         })
+    }
+
+    /// En mode sniper, ses canons tirent au fusil à rayon.
+    pub fn take_raygun(&mut self) {
+        let pattern = self.unit.raygun();
+        for (i, gun) in self.guns.iter_mut().enumerate() {
+            gun.runner = Runner::new(pattern.program(), i % 2 == 1);
+        }
     }
 
     /// Position d'un canon à l'écran.

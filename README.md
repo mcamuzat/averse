@@ -87,6 +87,15 @@ viennent se poster et tournent leur nez vers l'avion pour le viser ; le
 corps des boss est en papier plié. Seuls les projectiles, les explosions et les tourelles des
 boss brillent.
 
+**Le mode sniper.** Sur l'écran titre, « Tirs ennemis : SNIPER » remplace
+les couronnes et les spirales des ennemis par un fusil à rayon : une cible
+rouge se dessine là où il vise et se resserre trois quarts de seconde, puis
+clignote, et le coup part, si vite qu'une fois lâché on ne l'esquive plus.
+Il faut quitter la cible avant. Les petits tirent un coup, les moyens deux à
+la suite (le second sur le refuge), les gros trois en éventail. Les boss
+gardent leurs attaques et y ajoutent des salves de rayons, sauf pendant les
+spell cards.
+
 **Le temps qui se distend.** Quand l'avion est dans le pétrin (une dizaine
 de projectiles tout près de lui, ou plus de 500 à l'écran), tout le jeu
 plonge un moment au ralenti, l'avion compris : le cadre bleuit, un anneau se

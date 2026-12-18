@@ -71,10 +71,14 @@ pub enum Pattern {
     SpellSnowflakes,
     SpellClock,
     SpellMeteors,
+    SniperSingle,
+    SniperDouble,
+    SniperFan,
+    SniperBoss,
 }
 
 impl Pattern {
-    pub const ALL: [Pattern; 64] = [
+    pub const ALL: [Pattern; 68] = [
         Pattern::MoveDive,
         Pattern::MoveSwoop,
         Pattern::MoveHover,
@@ -139,6 +143,10 @@ impl Pattern {
         Pattern::SpellSnowflakes,
         Pattern::SpellClock,
         Pattern::SpellMeteors,
+        Pattern::SniperSingle,
+        Pattern::SniperDouble,
+        Pattern::SniperFan,
+        Pattern::SniperBoss,
     ];
 
     /// Les attaques que peut recevoir une tourelle de boss. Les attaques
@@ -260,6 +268,10 @@ impl Pattern {
             Pattern::SpellSnowflakes => include_str!("../../patterns/spell_snowflakes.xml"),
             Pattern::SpellClock => include_str!("../../patterns/spell_clock.xml"),
             Pattern::SpellMeteors => include_str!("../../patterns/spell_meteors.xml"),
+            Pattern::SniperSingle => include_str!("../../patterns/sniper_single.xml"),
+            Pattern::SniperDouble => include_str!("../../patterns/sniper_double.xml"),
+            Pattern::SniperFan => include_str!("../../patterns/sniper_fan.xml"),
+            Pattern::SniperBoss => include_str!("../../patterns/sniper_boss.xml"),
         }
     }
 
