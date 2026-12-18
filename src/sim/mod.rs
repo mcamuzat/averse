@@ -172,26 +172,41 @@ impl Levels {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Firing {
     /// Leurs motifs BulletML : couronnes, spirales, éventails.
-    #[default]
     Normal,
-    /// Au fusil à rayon : une cible se dessine sur l'avion, puis le coup
-    /// part, presque instantané. Les boss gardent leurs attaques et y
-    /// ajoutent des salves de rayons, sauf pendant les spell cards.
+    /// Un ennemi sur `SNIPER_CHANCE` prend le fusil à rayon, les autres
+    /// gardent leurs motifs.
+    #[default]
+    Mixed,
+    /// Tous au fusil à rayon : une cible se dessine sur l'avion, puis le
+    /// coup part, presque instantané.
     Sniper,
 }
 
+/// En tirs mélangés, la part des ennemis qui prennent le fusil à rayon.
+pub const SNIPER_CHANCE: f32 = 0.3;
+
 impl Firing {
+    pub const ALL: [Firing; 3] = [Firing::Normal, Firing::Mixed, Firing::Sniper];
+
     pub fn label(self) -> &'static str {
         match self {
             Firing::Normal => "NORMAUX",
+            Firing::Mixed => "MÉLANGÉS",
             Firing::Sniper => "SNIPER",
         }
     }
 
-    pub fn toggled(self) -> Self {
+    pub fn shifted(self, step: i32) -> Self {
+        let i = Self::ALL.iter().position(|&f| f == self).expect("recensé") as i32;
+        Self::ALL[(i + step).clamp(0, Self::ALL.len() as i32 - 1) as usize]
+    }
+
+    /// Les boss ajoutent des salves de rayons à leurs attaques, sauf en
+    /// tirs normaux.
+    pub fn boss_raygun(self) -> bool {
         match self {
-            Firing::Normal => Firing::Sniper,
-            Firing::Sniper => Firing::Normal,
+            Firing::Normal => false,
+            Firing::Mixed | Firing::Sniper => true,
         }
     }
 }
@@ -201,24 +216,30 @@ impl Firing {
 /// cesse.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Revenge {
-    #[default]
     Off,
-    On,
+    /// Un ennemi sur `AVENGER_CHANCE` se venge ; il porte une marque.
+    #[default]
+    Sometimes,
+    Always,
 }
 
+/// En vengeance « parfois », la part des ennemis qui se vengent.
+pub const AVENGER_CHANCE: f32 = 0.35;
+
 impl Revenge {
+    pub const ALL: [Revenge; 3] = [Revenge::Off, Revenge::Sometimes, Revenge::Always];
+
     pub fn label(self) -> &'static str {
         match self {
             Revenge::Off => "NON",
-            Revenge::On => "OUI",
+            Revenge::Sometimes => "PARFOIS",
+            Revenge::Always => "TOUJOURS",
         }
     }
 
-    pub fn toggled(self) -> Self {
-        match self {
-            Revenge::Off => Revenge::On,
-            Revenge::On => Revenge::Off,
-        }
+    pub fn shifted(self, step: i32) -> Self {
+        let i = Self::ALL.iter().position(|&r| r == self).expect("recensé") as i32;
+        Self::ALL[(i + step).clamp(0, Self::ALL.len() as i32 - 1) as usize]
     }
 }
 
@@ -691,8 +712,8 @@ impl Game {
                 match self.title_row {
                     TitleRow::Difficulty => self.difficulty = self.difficulty.shifted(input.menu),
                     TitleRow::Levels => self.levels = self.levels.toggled(),
-                    TitleRow::Firing => self.firing = self.firing.toggled(),
-                    TitleRow::Revenge => self.revenge = self.revenge.toggled(),
+                    TitleRow::Firing => self.firing = self.firing.shifted(input.menu),
+                    TitleRow::Revenge => self.revenge = self.revenge.shifted(input.menu),
                 }
             }
             if input.start {
@@ -832,9 +853,19 @@ impl Game {
                         })
                         .collect();
                     for mut e in spawns {
-                        if self.firing == Firing::Sniper {
+                        let sniper = match self.firing {
+                            Firing::Normal => false,
+                            Firing::Mixed => self.rng.unit() < SNIPER_CHANCE,
+                            Firing::Sniper => true,
+                        };
+                        if sniper {
                             e.take_raygun();
                         }
+                        e.avenger = match self.revenge {
+                            Revenge::Off => false,
+                            Revenge::Sometimes => self.rng.unit() < AVENGER_CHANCE,
+                            Revenge::Always => true,
+                        };
                         e.id = self.next_id;
                         self.next_id += 1;
                         self.enemies.push(e);
@@ -978,7 +1009,7 @@ impl Game {
         // En mode sniper, le boss tire aussi au fusil à rayon depuis son
         // cœur, quand il se bat et hors spell card.
         let fighting = !boss.entering && boss.pause == 0 && boss.active_spell().is_none();
-        if self.firing == Firing::Sniper && fighting {
+        if self.firing.boss_raygun() && fighting {
             let raygun = self
                 .raygun
                 .get_or_insert_with(|| Runner::new(Pattern::SniperBoss.program(), false));
@@ -1295,8 +1326,8 @@ impl Game {
             };
             self.sounds.push(Sound::Explosion(weight));
             self.explode(e.mover.pos, power, Source::Enemy(weight));
-            if avenged && self.revenge == Revenge::On {
-                self.avenge(e.mover.pos, weight);
+            if avenged && e.avenger {
+                self.avenge(e.mover.pos, weight, e.uses_raygun());
             }
         }
     }
@@ -1304,7 +1335,7 @@ impl Game {
     /// Le dernier coup d'un ennemi abattu, droit sur l'avion : un kunai
     /// rapide, ou un rayon en mode sniper ; trois en éventail serré pour un
     /// gros. Rien s'il meurt hors de l'écran ou trop près de l'avion.
-    fn avenge(&mut self, from: Vec2, weight: Size) {
+    fn avenge(&mut self, from: Vec2, weight: Size, raygun: bool) {
         let inside = from.x.abs() < HALF_W && from.y.abs() < HALF_H;
         if !inside || from.distance(self.player.pos) < REVENGE_MIN_DISTANCE {
             return;
@@ -1314,10 +1345,7 @@ impl Game {
             Size::Small | Size::Middle => &[0.0],
             Size::Large => &[-9.0, 0.0, 9.0],
         };
-        let shape = match self.firing {
-            Firing::Normal => Shape::Kunai,
-            Firing::Sniper => Shape::Ray,
-        };
+        let shape = if raygun { Shape::Ray } else { Shape::Kunai };
         let speed = 2.2 + self.rank() * 0.8;
         let shots = spread
             .iter()
@@ -1652,15 +1680,17 @@ mod tests {
         let dead = |size: Size, at: Vec2| {
             let mut e = Enemy::flyer(size, at, Pattern::MoveHover, Pattern::SmallAimed, false);
             e.hp = 0.0;
+            e.avenger = true;
             e
         };
         let mut g = playing();
         g.player.pos = Vec2::new(-60.0, -250.0);
-        // Sans l'option : rien.
-        g.enemies = vec![dead(Size::Small, Vec2::new(40.0, 150.0))];
+        // Pas marqué : rien.
+        let mut calm = dead(Size::Small, Vec2::new(40.0, 150.0));
+        calm.avenger = false;
+        g.enemies = vec![calm];
         g.collect_dead_enemies(true);
         assert!(g.bullets.is_empty());
-        g.revenge = Revenge::On;
         g.enemies = vec![dead(Size::Small, Vec2::new(40.0, 150.0))];
         g.collect_dead_enemies(true);
         let [b] = g.bullets.as_slice() else {
@@ -1681,9 +1711,10 @@ mod tests {
         g.enemies = vec![dead(Size::Small, Vec2::new(40.0, 150.0))];
         g.collect_dead_enemies(false);
         assert!(g.bullets.is_empty());
-        // En mode sniper, c'est un rayon.
-        g.firing = Firing::Sniper;
-        g.enemies = vec![dead(Size::Small, Vec2::new(40.0, 150.0))];
+        // Un sniper se venge d'un rayon.
+        let mut sniper = dead(Size::Small, Vec2::new(40.0, 150.0));
+        sniper.take_raygun();
+        g.enemies = vec![sniper];
         g.collect_dead_enemies(true);
         assert_eq!(g.bullets[0].shape, Shape::Ray);
     }
@@ -2218,6 +2249,33 @@ mod tests {
             g.step(&Input::default());
         }
         assert_eq!(g.player.lives, lives - 1);
+    }
+
+    #[test]
+    fn by_default_some_enemies_are_snipers_and_some_take_revenge() {
+        let mut g = playing();
+        assert_eq!((g.firing, g.revenge), (Firing::Mixed, Revenge::Sometimes));
+        let (mut seen, mut snipers, mut avengers) = (std::collections::HashSet::new(), 0, 0);
+        for _ in 0..6000 {
+            autopilot(&mut g, 1);
+            for e in &g.enemies {
+                if seen.insert(e.id) {
+                    snipers += usize::from(e.uses_raygun());
+                    avengers += usize::from(e.avenger);
+                }
+            }
+        }
+        let n = seen.len() as f32;
+        assert!(n > 60.0, "{n} ennemis");
+        let share = |k: usize| k as f32 / n;
+        assert!(
+            (share(snipers) - SNIPER_CHANCE).abs() < 0.12,
+            "{snipers}/{n}"
+        );
+        assert!(
+            (share(avengers) - AVENGER_CHANCE).abs() < 0.12,
+            "{avengers}/{n}"
+        );
     }
 
     #[test]

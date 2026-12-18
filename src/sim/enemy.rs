@@ -261,6 +261,9 @@ pub struct Enemy {
     pub entered: bool,
     pub motion: Motion,
     pub guns: Vec<Gun>,
+    /// Abattu, il tire un dernier coup droit sur l'avion.
+    pub avenger: bool,
+    raygun: bool,
 }
 
 impl Enemy {
@@ -287,6 +290,8 @@ impl Enemy {
             entered: false,
             motion,
             guns,
+            avenger: false,
+            raygun: false,
         }
     }
 
@@ -352,10 +357,16 @@ impl Enemy {
 
     /// En mode sniper, ses canons tirent au fusil à rayon.
     pub fn take_raygun(&mut self) {
+        self.raygun = true;
         let pattern = self.unit.raygun();
         for (i, gun) in self.guns.iter_mut().enumerate() {
             gun.runner = Runner::new(pattern.program(), i % 2 == 1);
         }
+    }
+
+    /// Tire-t-il au fusil à rayon ?
+    pub fn uses_raygun(&self) -> bool {
+        self.raygun
     }
 
     /// Position d'un canon à l'écran.

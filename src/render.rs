@@ -95,6 +95,9 @@ pub fn draw_scene(gizmos: &mut Gizmos, game: &Game) {
     for e in &game.enemies {
         if inside(e.mover.pos, 0.0) {
             draw_enemy(gizmos, e);
+            if e.avenger {
+                draw_avenger_mark(gizmos, e.mover.pos, t);
+            }
         }
     }
     if let Some(boss) = &game.boss {
@@ -231,6 +234,13 @@ fn draw_bullet(gizmos: &mut Gizmos, b: &Bullet, color: Color) {
         Shape::Ray => draw_ray(gizmos, b, color),
         Shape::Laser => {}
     }
+}
+
+/// La marque d'un ennemi qui se vengera : un petit losange rouge qui bat.
+fn draw_avenger_mark(gizmos: &mut Gizmos, at: Vec2, t: f32) {
+    let beat = 0.6 + 0.4 * (t * 0.2).sin();
+    let red = glow(Color::srgb(1.0, 0.2, 0.25), 1.5 + 1.5 * beat);
+    polygon(gizmos, at, 3.0 + beat, 4, 0.0, red);
 }
 
 /// Un rayon du mode sniper. D'abord sa cible, rouge, qui se resserre sur

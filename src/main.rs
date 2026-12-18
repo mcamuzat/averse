@@ -551,17 +551,29 @@ fn settings(game: &Game) -> String {
 }
 
 fn revenge_choice(revenge: Revenge) -> String {
-    match revenge {
-        Revenge::Off => "NON".into(),
-        Revenge::On => "OUI : l'ennemi abattu riposte".into(),
-    }
+    let text = match revenge {
+        Revenge::Off => "NON",
+        Revenge::Sometimes => "PARFOIS : les marqués ripostent",
+        Revenge::Always => "TOUJOURS : chacun riposte",
+    };
+    choice(
+        text,
+        revenge.shifted(-1) != revenge,
+        revenge.shifted(1) != revenge,
+    )
 }
 
 fn firing_choice(firing: Firing) -> String {
-    match firing {
-        Firing::Normal => "NORMAUX : couronnes et spirales".into(),
-        Firing::Sniper => "SNIPER : une cible, puis le rayon".into(),
-    }
+    let text = match firing {
+        Firing::Normal => "NORMAUX : couronnes et spirales",
+        Firing::Mixed => "MÉLANGÉS : des snipers parmi eux",
+        Firing::Sniper => "SNIPER : une cible, puis le rayon",
+    };
+    choice(
+        text,
+        firing.shifted(-1) != firing,
+        firing.shifted(1) != firing,
+    )
 }
 
 fn levels_choice(levels: Levels) -> String {
