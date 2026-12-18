@@ -87,6 +87,11 @@ viennent se poster et tournent leur nez vers l'avion pour le viser ; le
 corps des boss est en papier plié. Seuls les projectiles, les explosions et les tourelles des
 boss brillent.
 
+**Le ralentissement.** Comme dans les jeux de Kenta Cho, quand l'écran se
+remplit de projectiles, tout le jeu ralentit, l'avion compris (jusqu'à la
+moitié de la vitesse), puis repart en douceur ; la musique, elle, garde son
+tempo.
+
 **Les boss, à la rRootage.** Le plus souvent une **machine** assemblée au
 hasard (un noyau polygonal qui tourne, une quille, des ailes et un bras
 jusqu'à chaque tourelle, symétriques ; aucune n'est pareille) ; de temps en

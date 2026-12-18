@@ -32,6 +32,14 @@ pub const BULLET_SCALE: f32 = 1.5;
 pub const BULLET_RADIUS: f32 = 4.0;
 /// Au-delà, les nouveaux projectiles sont ignorés (garde-fou).
 pub const MAX_BULLETS: usize = 3_000;
+
+/// Le ralentissement voulu, idée reprise des jeux de Kenta Cho : quand
+/// l'écran se remplit, tout le jeu ralentit, l'avion compris, comme une
+/// vieille borne qui peine. Il commence à `SLOWDOWN_FROM` projectiles et
+/// atteint `SLOWEST` (la moitié de la vitesse) à `SLOWDOWN_FULL`.
+pub const SLOWDOWN_FROM: f32 = 70.0;
+pub const SLOWDOWN_FULL: f32 = 220.0;
+pub const SLOWEST: f32 = 0.5;
 const GRAZE_SCORE: u64 = 50;
 /// Dégâts par image d'une bombe sur ce qui est à l'écran.
 const BOMB_DAMAGE: f32 = 0.35;
@@ -469,6 +477,9 @@ pub struct Game {
     /// Le rayon net de ce que voit l'avion dans la nuit.
     pub sight: f32,
     pub frame: u64,
+    /// La vitesse du jeu, de `SLOWEST` à 1 : la boucle cadence la
+    /// simulation à 60 images par seconde fois cette vitesse.
+    pub speed: f32,
     pub difficulty: Difficulty,
     pub levels: Levels,
     pub title_row: TitleRow,
@@ -511,6 +522,7 @@ impl Game {
             night: 0.0,
             sight: NIGHT_SIGHT,
             frame: 0,
+            speed: 1.0,
             difficulty: Difficulty::default(),
             levels: Levels::default(),
             title_row: TitleRow::default(),
@@ -560,6 +572,7 @@ impl Game {
         self.frame += 1;
         self.sounds.clear();
         self.update_effects();
+        self.update_speed();
         if let Mode::Continue { frames } = self.mode {
             self.step_continue(frames, input);
             return;
@@ -1284,6 +1297,23 @@ impl Game {
 
     /// Étincelles, ondes de choc, tremblement et explosions en attente :
     /// tout continue même hors partie, pour finir les explosions en cours.
+    /// Le ralentissement suit le nombre de projectiles en douceur : il
+    /// s'installe en une demi-seconde environ, et repart de même. Les
+    /// lasers ne comptent pas.
+    fn update_speed(&mut self) {
+        let crowd = if self.mode == Mode::Playing {
+            self.bullets
+                .iter()
+                .filter(|b| b.shape != Shape::Laser)
+                .count() as f32
+        } else {
+            0.0
+        };
+        let k = ((crowd - SLOWDOWN_FROM) / (SLOWDOWN_FULL - SLOWDOWN_FROM)).clamp(0.0, 1.0);
+        let target = 1.0 - (1.0 - SLOWEST) * k;
+        self.speed += (target - self.speed) * 0.06;
+    }
+
     fn update_effects(&mut self) {
         for s in &mut self.sparks {
             s.pos += s.vel;
@@ -1877,7 +1907,7 @@ mod tests {
             b.damage(b.hp);
             b.pause = 0;
             g.boss = Some(b);
-            let mut total = 0;
+            let (mut total, mut slowest, mut slowed) = (0, 1.0f32, 0);
             for _ in 0..1200 {
                 g.player.grace = 10;
                 g.step(&Input::default());
@@ -1885,9 +1915,44 @@ mod tests {
                     b.hp = 1e9;
                 }
                 total += g.bullets.len();
+                slowest = slowest.min(g.speed);
+                slowed += usize::from(g.speed < 0.9);
             }
-            println!("{:<40} {:>5}", card.name(), total / 1200);
+            println!(
+                "{:<40} {:>5} projectiles, vitesse min {slowest:.2}, ralenti {:>3} %",
+                card.name(),
+                total / 1200,
+                slowed * 100 / 1200
+            );
         }
+    }
+
+    #[test]
+    fn a_crowded_screen_slows_the_game_down_then_it_recovers() {
+        let mut g = playing();
+        // Un projectile immobile en haut de l'écran, loin de l'avion.
+        let still = Bullet {
+            mover: Mover::new(Vec2::new(0.0, 250.0), 180.0, 0.0),
+            runner: None,
+            source: Source::Boss,
+            grazed: false,
+            shape: Shape::Orb,
+            tint: None,
+            hue_shift: 0.0,
+            age: 0,
+        };
+        assert_eq!(g.speed, 1.0);
+        for _ in 0..200 {
+            g.player.grace = 10;
+            g.bullets = vec![still.clone(); 400];
+            g.step(&Input::default());
+        }
+        assert!((g.speed - SLOWEST).abs() < 0.01, "{}", g.speed);
+        for _ in 0..200 {
+            g.bullets.clear();
+            g.step(&Input::default());
+        }
+        assert!(g.speed > 0.99, "{}", g.speed);
     }
 
     #[test]

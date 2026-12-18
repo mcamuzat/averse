@@ -128,6 +128,7 @@ fn main() {
                 update_spell_text,
                 shake_camera,
                 music,
+                pace,
             ),
         )
         .add_systems(FixedUpdate, step)
@@ -428,6 +429,15 @@ fn step(
         for &s in &sim.0.sounds {
             audio.send(sound::Order::Play(s));
         }
+    }
+}
+
+/// Le ralentissement : la simulation décide de sa vitesse, la boucle
+/// espace les images en conséquence. La musique, elle, ne ralentit pas.
+fn pace(sim: Res<Sim>, mut fixed: ResMut<Time<Fixed>>) {
+    let hz = 60.0 * f64::from(sim.0.speed);
+    if (fixed.timestep().as_secs_f64() * hz - 1.0).abs() > 1e-3 {
+        fixed.set_timestep_hz(hz);
     }
 }
 
