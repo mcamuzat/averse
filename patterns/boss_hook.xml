@@ -1,0 +1,24 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Crochets : des kunaï lancés en travers, qui virent ensuite vers l'avion
+     en courbe. -->
+<action label="top">
+  <repeat><times>9999</times><action>
+    <repeat><times>5+$rank*3</times><action>
+      <fire><direction type="absolute">90</direction><speed>2.2</speed><bulletRef label="hook"/></fire>
+      <fire><direction type="absolute">270</direction><speed>2.2</speed><bulletRef label="hook"/></fire>
+      <fire><direction type="absolute">120</direction><speed>1.8</speed><bulletRef label="hook"/></fire>
+      <fire><direction type="absolute">240</direction><speed>1.8</speed><bulletRef label="hook"/></fire>
+      <wait>10</wait>
+    </action></repeat>
+    <wait>55-$rank*15</wait>
+  </action></repeat>
+</action>
+<bullet label="hook" shape="kunai">
+  <action>
+    <wait>18</wait>
+    <changeDirection><direction type="aim">0</direction><term>40</term></changeDirection>
+    <changeSpeed><speed>1.4+$rank*0.6</speed><term>40</term></changeSpeed>
+  </action>
+</bullet>
+</bulletml>

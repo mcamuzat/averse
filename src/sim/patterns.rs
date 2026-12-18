@@ -87,10 +87,20 @@ pub enum Pattern {
     SpellCave,
     SpellRiddle,
     SpellSandstorm,
+    BossStopgo,
+    BossSpiralSplit,
+    BossSquall,
+    BossCounterRings,
+    BossSalvo,
+    BossTide,
+    BossStarLines,
+    BossHook,
+    BossSine,
+    BossFlower,
 }
 
 impl Pattern {
-    pub const ALL: [Pattern; 80] = [
+    pub const ALL: [Pattern; 90] = [
         Pattern::MoveDive,
         Pattern::MoveSwoop,
         Pattern::MoveHover,
@@ -171,12 +181,22 @@ impl Pattern {
         Pattern::SpellCave,
         Pattern::SpellRiddle,
         Pattern::SpellSandstorm,
+        Pattern::BossStopgo,
+        Pattern::BossSpiralSplit,
+        Pattern::BossSquall,
+        Pattern::BossCounterRings,
+        Pattern::BossSalvo,
+        Pattern::BossTide,
+        Pattern::BossStarLines,
+        Pattern::BossHook,
+        Pattern::BossSine,
+        Pattern::BossFlower,
     ];
 
     /// Les attaques que peut recevoir une tourelle de boss. Les attaques
     /// signatures des monstres (bulles, toile, souffle, plumes, venin) n'en
     /// font pas partie : elles leur sont réservées.
-    pub const BOSS: [Pattern; 20] = [
+    pub const BOSS: [Pattern; 30] = [
         Pattern::BossFan,
         Pattern::BossRose,
         Pattern::BossRain,
@@ -197,6 +217,16 @@ impl Pattern {
         Pattern::BossShotgun,
         Pattern::BossPinwheel,
         Pattern::BossRings,
+        Pattern::BossStopgo,
+        Pattern::BossSpiralSplit,
+        Pattern::BossSquall,
+        Pattern::BossCounterRings,
+        Pattern::BossSalvo,
+        Pattern::BossTide,
+        Pattern::BossStarLines,
+        Pattern::BossHook,
+        Pattern::BossSine,
+        Pattern::BossFlower,
     ];
 
     /// Les attaques à lasers : une seule par phase de boss, sans quoi les
@@ -296,6 +326,16 @@ impl Pattern {
             Pattern::SniperSingle => include_str!("../../patterns/sniper_single.xml"),
             Pattern::SniperDouble => include_str!("../../patterns/sniper_double.xml"),
             Pattern::SniperFan => include_str!("../../patterns/sniper_fan.xml"),
+            Pattern::BossStopgo => include_str!("../../patterns/boss_stopgo.xml"),
+            Pattern::BossSpiralSplit => include_str!("../../patterns/boss_spiral_split.xml"),
+            Pattern::BossSquall => include_str!("../../patterns/boss_squall.xml"),
+            Pattern::BossCounterRings => include_str!("../../patterns/boss_counter_rings.xml"),
+            Pattern::BossSalvo => include_str!("../../patterns/boss_salvo.xml"),
+            Pattern::BossTide => include_str!("../../patterns/boss_tide.xml"),
+            Pattern::BossStarLines => include_str!("../../patterns/boss_star_lines.xml"),
+            Pattern::BossHook => include_str!("../../patterns/boss_hook.xml"),
+            Pattern::BossSine => include_str!("../../patterns/boss_sine.xml"),
+            Pattern::BossFlower => include_str!("../../patterns/boss_flower.xml"),
             Pattern::SniperBoss => include_str!("../../patterns/sniper_boss.xml"),
             Pattern::BossCraneWings => include_str!("../../patterns/boss_crane_wings.xml"),
             Pattern::BossFanGust => include_str!("../../patterns/boss_fan_gust.xml"),

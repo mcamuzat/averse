@@ -1,0 +1,35 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Onde : deux filets de grains qui serpentent en opposition de phase ;
+     ils se croisent et se séparent, laissant un couloir qui respire. -->
+<action label="top">
+  <repeat><times>9999</times><action>
+    <repeat><times>10</times><action>
+      <fire><direction type="aim">-12</direction><speed>1.5+$rank*0.5</speed><bulletRef label="waveA"/></fire>
+      <fire><direction type="aim">12</direction><speed>1.5+$rank*0.5</speed><bulletRef label="waveB"/></fire>
+      <wait>10-$rank*3</wait>
+    </action></repeat>
+    <wait>50</wait>
+  </action></repeat>
+</action>
+<bullet label="waveA" shape="rice">
+  <action>
+    <repeat><times>5</times><action>
+      <changeDirection><direction type="relative">24</direction><term>30</term></changeDirection>
+      <wait>30</wait>
+      <changeDirection><direction type="relative">-24</direction><term>30</term></changeDirection>
+      <wait>30</wait>
+    </action></repeat>
+  </action>
+</bullet>
+<bullet label="waveB" shape="rice">
+  <action>
+    <repeat><times>5</times><action>
+      <changeDirection><direction type="relative">-24</direction><term>30</term></changeDirection>
+      <wait>30</wait>
+      <changeDirection><direction type="relative">24</direction><term>30</term></changeDirection>
+      <wait>30</wait>
+    </action></repeat>
+  </action>
+</bullet>
+</bulletml>

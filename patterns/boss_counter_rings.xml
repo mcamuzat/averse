@@ -1,0 +1,31 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Anneaux contraires : des anneaux qui s'ouvrent, l'un tournant dans un
+     sens en avançant, le suivant dans l'autre ; ils se croisent. -->
+<action label="top">
+  <repeat><times>9999</times><action>
+    <fire><direction type="absolute">$rand*360</direction><speed>1.3</speed><bulletRef label="cw"/></fire>
+    <repeat><times>9</times><action>
+      <fire><direction type="sequence">36</direction><speed type="sequence">0</speed><bulletRef label="cw"/></fire>
+    </action></repeat>
+    <wait>50-$rank*15</wait>
+    <fire><direction type="absolute">$rand*360</direction><speed>1.3</speed><bulletRef label="ccw"/></fire>
+    <repeat><times>9</times><action>
+      <fire><direction type="sequence">36</direction><speed type="sequence">0</speed><bulletRef label="ccw"/></fire>
+    </action></repeat>
+    <wait>50-$rank*15</wait>
+  </action></repeat>
+</action>
+<bullet label="cw" shape="orb">
+  <action>
+    <changeDirection><direction type="relative">50</direction><term>80</term></changeDirection>
+    <changeSpeed><speed>1.6+$rank*0.6</speed><term>80</term></changeSpeed>
+  </action>
+</bullet>
+<bullet label="ccw" shape="orb">
+  <action>
+    <changeDirection><direction type="relative">-50</direction><term>80</term></changeDirection>
+    <changeSpeed><speed>1.6+$rank*0.6</speed><term>80</term></changeSpeed>
+  </action>
+</bullet>
+</bulletml>

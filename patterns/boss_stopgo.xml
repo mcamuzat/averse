@@ -1,0 +1,23 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Arrêt-départ : une gerbe de boules s'immobilise, puis repart d'un coup
+     droit sur l'avion, là où il se trouve à cet instant. -->
+<action label="top">
+  <repeat><times>9999</times><action>
+    <fire><direction type="aim">-60</direction><speed>2</speed><bulletRef label="halt"/></fire>
+    <repeat><times>6+$rank*4</times><action>
+      <fire><direction type="sequence">120/(6+$rank*4)</direction><speed type="sequence">0</speed><bulletRef label="halt"/></fire>
+    </action></repeat>
+    <wait>55-$rank*15</wait>
+  </action></repeat>
+</action>
+<bullet label="halt" shape="orb">
+  <speed>2</speed>
+  <action>
+    <changeSpeed><speed>0</speed><term>30</term></changeSpeed>
+    <wait>60</wait>
+    <changeDirection><direction type="aim">0</direction><term>1</term></changeDirection>
+    <changeSpeed><speed>2.2+$rank*1.2</speed><term>20</term></changeSpeed>
+  </action>
+</bullet>
+</bulletml>

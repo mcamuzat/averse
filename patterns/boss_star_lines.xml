@@ -1,0 +1,24 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Étoiles dépliées : des étoiles qui s'arrêtent et déroulent chacune une
+     ligne de flèches vers le bas. -->
+<action label="top">
+  <repeat><times>9999</times><action>
+    <fire><direction type="absolute">120+$rand*30</direction><bulletRef label="star"/></fire>
+    <fire><direction type="absolute">210-$rand*30</direction><bulletRef label="star"/></fire>
+    <wait>80-$rank*25</wait>
+  </action></repeat>
+</action>
+<bullet label="star" shape="star">
+  <speed>2</speed>
+  <action>
+    <changeSpeed><speed>0</speed><term>35</term></changeSpeed>
+    <wait>40</wait>
+    <repeat><times>4+$rank*3</times><action>
+      <fire><direction type="absolute">180</direction><speed>1.5+$rank*0.6</speed><bullet shape="arrow"/></fire>
+      <wait>6</wait>
+    </action></repeat>
+    <vanish/>
+  </action>
+</bullet>
+</bulletml>

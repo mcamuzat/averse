@@ -1,0 +1,22 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Spirale fendue : une spirale d'obus lents qui, en route, se fendent en
+     deux grains partant de chaque côté. -->
+<action label="top">
+  <repeat><times>9999</times><action>
+    <repeat><times>12</times><action>
+      <fire><direction type="sequence">27</direction><speed>1.1+$rank*0.4</speed><bulletRef label="pod"/></fire>
+      <wait>9-$rank*3</wait>
+    </action></repeat>
+    <wait>60-$rank*20</wait>
+  </action></repeat>
+</action>
+<bullet label="pod" shape="big">
+  <action>
+    <wait>45</wait>
+    <fire><direction type="relative">90</direction><speed>1.2+$rank*0.5</speed><bullet shape="rice"/></fire>
+    <fire><direction type="relative">-90</direction><speed>1.2+$rank*0.5</speed><bullet shape="rice"/></fire>
+    <vanish/>
+  </action>
+</bullet>
+</bulletml>

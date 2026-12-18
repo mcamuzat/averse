@@ -1,0 +1,25 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Fleur : six pétales qui s'écartent puis ralentissent ; chacun s'ouvre
+     alors en une petite gerbe de grains visée sur l'avion. -->
+<action label="top">
+  <repeat><times>9999</times><action>
+    <fire><direction type="absolute">$rand*60</direction><speed>2</speed><bulletRef label="petal"/></fire>
+    <repeat><times>5</times><action>
+      <fire><direction type="sequence">60</direction><speed type="sequence">0</speed><bulletRef label="petal"/></fire>
+    </action></repeat>
+    <wait>100-$rank*30</wait>
+  </action></repeat>
+</action>
+<bullet label="petal" shape="orb">
+  <action>
+    <changeSpeed><speed>0.3</speed><term>45</term></changeSpeed>
+    <wait>50</wait>
+    <fire><direction type="aim">-16</direction><speed>1.3+$rank*0.6</speed><bullet shape="pellet"/></fire>
+    <repeat><times>2</times><action>
+      <fire><direction type="sequence">16</direction><speed type="sequence">0</speed><bullet shape="pellet"/></fire>
+    </action></repeat>
+    <vanish/>
+  </action>
+</bullet>
+</bulletml>

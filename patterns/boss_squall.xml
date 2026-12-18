@@ -1,0 +1,33 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Grain : une pluie qui part en biais, puis qu'un vent latéral rabat en
+     accélérant ; il change de sens à chaque rafale. -->
+<action label="top">
+  <repeat><times>9999</times><action>
+    <repeat><times>14</times><action>
+      <fire><direction type="absolute">150+$rand*60</direction><bulletRef label="gust1"/></fire>
+      <fire><direction type="absolute">150+$rand*60</direction><speed>0.8</speed><bulletRef label="gust1"/></fire>
+      <wait>9-$rank*4</wait>
+    </action></repeat>
+    <wait>30</wait>
+    <repeat><times>14</times><action>
+      <fire><direction type="absolute">150+$rand*60</direction><bulletRef label="gust2"/></fire>
+      <fire><direction type="absolute">150+$rand*60</direction><speed>0.8</speed><bulletRef label="gust2"/></fire>
+      <wait>9-$rank*4</wait>
+    </action></repeat>
+    <wait>30</wait>
+  </action></repeat>
+</action>
+<bullet label="gust1" shape="arrow">
+  <speed>1.2</speed>
+  <action>
+    <accel><horizontal type="relative">1.2</horizontal><vertical type="relative">0.8+$rank*0.6</vertical><term>60</term></accel>
+  </action>
+</bullet>
+<bullet label="gust2" shape="arrow">
+  <speed>1.2</speed>
+  <action>
+    <accel><horizontal type="relative">-1.2</horizontal><vertical type="relative">0.8+$rank*0.6</vertical><term>60</term></accel>
+  </action>
+</bullet>
+</bulletml>
