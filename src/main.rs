@@ -218,6 +218,15 @@ mod snapshot {
     ) {
         sim.0.player.grace = 10;
         snap.frames -= 1;
+        // AVERSE_SNAPSHOT_PHASE=n : le boss passe à sa phase n dès le début.
+        if snap.frames == 239
+            && let Some(n) = std::env::var("AVERSE_SNAPSHOT_PHASE")
+                .ok()
+                .and_then(|n| n.parse::<usize>().ok())
+            && let Some(boss) = &mut sim.0.boss
+        {
+            boss.skip_to_phase(n);
+        }
         // AVERSE_SNAPSHOT_MIRROR=n : l'avion miroir lance son onde `n`
         // images avant la capture.
         let mirror = std::env::var("AVERSE_SNAPSHOT_MIRROR").ok();

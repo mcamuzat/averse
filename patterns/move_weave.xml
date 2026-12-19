@@ -1,0 +1,15 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Avance en ondulant, comme un serpent. -->
+<action label="top">
+  <changeSpeed><speed>1.4</speed><term>1</term></changeSpeed>
+  <changeDirection><direction type="sequence">1.2</direction><term>20</term></changeDirection>
+  <wait>20</wait>
+  <repeat><times>10</times><action>
+    <changeDirection><direction type="sequence">-1.2</direction><term>40</term></changeDirection>
+    <wait>40</wait>
+    <changeDirection><direction type="sequence">1.2</direction><term>40</term></changeDirection>
+    <wait>40</wait>
+  </action></repeat>
+</action>
+</bulletml>

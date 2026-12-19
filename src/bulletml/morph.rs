@@ -7,7 +7,7 @@
 //! module ne fait que l'opération ; juger si l'hybride est jouable revient à
 //! l'appelant, qui le fait tourner.
 
-use super::parse::{Program, Ref, Step};
+use super::parse::{Action, Program, Ref, Step};
 
 /// Ce vers quoi pointe un renvoi.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -112,10 +112,17 @@ pub fn graft(
     let target = targets[pick(targets.len())];
     let mut source = sources[pick(sources.len())].clone();
 
-    // Le donneur entier est recopié à la suite du receveur, ses
-    // identifiants décalés ; ce que le sous-arbre n'utilise pas ne sert
-    // simplement jamais.
     let mut child = recipient.clone();
+    let base = append(&mut child, donor);
+    shift(&mut source, kind, base);
+    *target.get_mut(&mut child) = source;
+    Some(child)
+}
+
+/// Recopie le donneur entier à la suite du programme, ses identifiants
+/// décalés ; ce que l'hybride n'utilise pas ne sert simplement jamais.
+/// Renvoie le décalage des actions, des projectiles et des tirs.
+fn append(child: &mut Program, donor: &Program) -> [usize; 3] {
     let base = [child.actions.len(), child.bullets.len(), child.fires.len()];
     let mut copy = donor.clone();
     for slot in slots(donor) {
@@ -125,8 +132,38 @@ pub fn graft(
     child.actions.extend(copy.actions);
     child.bullets.extend(copy.bullets);
     child.fires.extend(copy.fires);
-    shift(&mut source, kind, base);
-    *target.get_mut(&mut child) = source;
+    base
+}
+
+/// Croisement en un point, pour les programmes linéaires comme les
+/// trajectoires : l'action d'entrée de l'enfant est le début de celle de
+/// `head`, coupée au hasard, suivie de la fin de celle de `tail`, prise à
+/// partir d'un pas tiré au hasard. Rien si l'une des deux est vide.
+pub fn splice(head: &Program, tail: &Program, rand: &mut dyn FnMut() -> f32) -> Option<Program> {
+    let mut pick = |n: usize| ((rand() * n as f32) as usize).min(n.saturating_sub(1));
+    let (&a, &b) = (head.tops.first()?, tail.tops.first()?);
+    let (sa, sb) = (&head.actions[a].steps, &tail.actions[b].steps);
+    if sa.is_empty() || sb.is_empty() {
+        return None;
+    }
+    // Au moins un pas de chacun.
+    let cut_a = 1 + pick(sa.len());
+    let cut_b = pick(sb.len());
+    let mut child = head.clone();
+    let base = append(&mut child, tail);
+    let mut steps: Vec<Step> = sa[..cut_a.min(sa.len())].to_vec();
+    steps.extend(sb[cut_b..].iter().cloned().map(|mut step| {
+        match &mut step {
+            Step::Repeat { action, .. } | Step::Action(action) => {
+                shift(action, Kind::Action, base);
+            }
+            Step::Fire(fire) => shift(fire, Kind::Fire, base),
+            _ => {}
+        }
+        step
+    }));
+    child.actions.push(Action { steps });
+    child.tops = vec![child.actions.len() - 1];
     Some(child)
 }
 
@@ -183,6 +220,30 @@ mod tests {
             };
             assert!(r.id < len);
         }
+    }
+
+    #[test]
+    fn a_splice_runs_the_head_then_the_tail() {
+        let a = Program::parse(
+            r#"<bulletml><action label="top">
+                <changeSpeed><speed>2</speed><term>1</term></changeSpeed>
+                <wait>30</wait>
+            </action></bulletml>"#,
+        )
+        .unwrap();
+        let (_, b) = programs();
+        // Tout le début de a, puis b depuis son premier pas.
+        let mut draws = [0.99, 0.0].into_iter();
+        let mut rand = || draws.next().unwrap_or(0.0);
+        let child = splice(&a, &b, &mut rand).expect("un enfant");
+        let top = &child.actions[child.tops[0]].steps;
+        assert_eq!(top.len(), 3);
+        let Step::Fire(fire) = &top[2] else {
+            panic!("le tir du donneur en dernier : {top:?}");
+        };
+        // Le tir greffé pointe dans le programme, vers l'étoile du donneur.
+        let bullet = &child.fires[fire.id].bullet;
+        assert_eq!(child.bullets[bullet.id].shape, crate::bulletml::Shape::Star);
     }
 
     #[test]

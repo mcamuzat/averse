@@ -11,12 +11,17 @@
 //! (bateaux sur l'eau, tanks sur la route) et parfois du grand boss : un
 //! crabe géant sur la plage, un dragon ou une araignée géante au château.
 
-use super::HALF_W;
+use std::sync::Arc;
+
+use glam::Vec2;
+
 use super::boss::BossPlan;
 use super::enemy::{Hull, Size, Unit};
+use super::hybrid::{FLIGHT_HYBRID_CHANCE, Motif, breed_flight};
 use super::patterns::Pattern;
 use super::rng::Rng;
 use super::terrain::{Biome, Channel, Side, Terrain};
+use super::{HALF_H, HALF_W};
 
 pub const SECTIONS: usize = 10;
 pub const MID_BOSS_SECTION: usize = 4;
@@ -25,14 +30,82 @@ pub const BOSS_SECTION: usize = 9;
 pub const WAVE_FRAMES: u32 = 600;
 pub const INTRO_FRAMES: u32 = 150;
 
-/// D'où vient un ennemi, et comment il bouge.
+/// Le bord par où entre un volant.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Edge {
+    Top,
+    Left,
+    Right,
+    Bottom,
+}
+
+/// Par où entre un volant : un bord, et la place le long de ce bord
+/// (l'abscisse en haut et en bas, l'ordonnée sur les côtés).
 #[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Entry {
+    pub edge: Edge,
+    pub at: f32,
+}
+
+/// Ceux qui n'entrent pas par le haut attendent un peu hors de l'écran,
+/// annoncés par un chevron sur le bord : on ne les voit pas arriver
+/// autrement.
+pub const SIDE_ENTRY_WARNING: u32 = 50;
+
+impl Entry {
+    pub fn top(x: f32) -> Self {
+        Self {
+            edge: Edge::Top,
+            at: x,
+        }
+    }
+
+    /// Où il apparaît, juste hors de l'écran.
+    pub fn start(self) -> Vec2 {
+        const OUT: f32 = 24.0;
+        match self.edge {
+            Edge::Top => Vec2::new(self.at, HALF_H + OUT),
+            Edge::Bottom => Vec2::new(self.at, -HALF_H - OUT),
+            Edge::Left => Vec2::new(-HALF_W - OUT, self.at),
+            Edge::Right => Vec2::new(HALF_W + OUT, self.at),
+        }
+    }
+
+    /// L'orientation de ses motifs : ce qui, écrit pour entrer par le
+    /// haut, descend, entre ici vers l'intérieur de l'écran. Renvoie le
+    /// miroir et la rotation, en degrés dans le sens horaire. Le miroir
+    /// rend symétriques ceux de droite et ceux de gauche.
+    pub fn orientation(self) -> (bool, f32) {
+        match self.edge {
+            Edge::Top => (self.at > 0.0, 0.0),
+            Edge::Left => (false, -90.0),
+            Edge::Right => (true, 90.0),
+            Edge::Bottom => (self.at < 0.0, 180.0),
+        }
+    }
+
+    /// Son cap d'entrée, vers l'intérieur.
+    pub fn heading(self) -> f32 {
+        180.0 + self.orientation().1
+    }
+
+    /// Images d'attente, annoncé, avant d'entrer.
+    pub fn warning(self) -> u32 {
+        match self.edge {
+            Edge::Top => 0,
+            Edge::Left | Edge::Right | Edge::Bottom => SIDE_ENTRY_WARNING,
+        }
+    }
+}
+
+/// D'où vient un ennemi, et comment il bouge.
+#[derive(Debug, Clone, PartialEq)]
 pub enum Spawn {
-    /// En vol, entré en haut de l'écran à l'abscisse `x`.
+    /// En vol, entré par un bord.
     Flyer {
         size: Size,
-        movement: Pattern,
-        x: f32,
+        movement: Motif,
+        entry: Entry,
     },
     /// Un hélicoptère, entré en haut de l'écran à l'abscisse `x`.
     Helicopter { movement: Pattern, x: f32 },
@@ -55,8 +128,8 @@ pub enum Track {
 }
 
 impl Spawn {
-    pub fn unit(self) -> Unit {
-        match self {
+    pub fn unit(&self) -> Unit {
+        match *self {
             Spawn::Flyer { size, .. } => Unit::Flyer(size),
             Spawn::Helicopter { .. } => Unit::Helicopter,
             Spawn::Boat { hull, .. } => Unit::Boat(hull),
@@ -122,7 +195,7 @@ impl StagePlan {
                 0 => Section::Intro,
                 MID_BOSS_SECTION => Section::MidBoss,
                 BOSS_SECTION => Section::Boss,
-                s => Section::Waves(waves(&mut rng, biome, s, s == rush)),
+                s => Section::Waves(waves(&mut rng, biome, s, s == rush, number)),
             })
             .collect();
         let mid_boss = BossPlan::generate(&mut rng, number, false, biome, &[]);
@@ -146,7 +219,7 @@ fn pick<T: Copy>(rng: &mut Rng, items: &[T]) -> T {
 
 /// Les apparitions d'une section : de plus en plus d'ennemis lourds au fil
 /// du niveau, en l'air comme en bas. La ruée n'a que des ennemis moyens.
-fn waves(rng: &mut Rng, biome: Biome, section: usize, rush: bool) -> Vec<Appearance> {
+fn waves(rng: &mut Rng, biome: Biome, section: usize, rush: bool, stage: u32) -> Vec<Appearance> {
     // Une section paire sur deux, à partir de la troisième, un hélicoptère
     // prend la place d'un groupe de petits volants.
     let helicopter = !rush && section >= 3 && section.is_multiple_of(2);
@@ -162,7 +235,7 @@ fn waves(rng: &mut Rng, biome: Biome, section: usize, rush: bool) -> Vec<Appeara
     let air = std::iter::repeat_n(Size::Small, small)
         .chain(std::iter::repeat_n(Size::Middle, middle))
         .chain(std::iter::repeat_n(Size::Large, large));
-    let mut out: Vec<Appearance> = air.map(|size| flyer(rng, size)).collect();
+    let mut out: Vec<Appearance> = air.map(|size| flyer(rng, size, section, stage)).collect();
     if rush {
         return out;
     }
@@ -258,11 +331,61 @@ fn side(rng: &mut Rng, biome: Biome) -> Side {
     }
 }
 
-/// Un groupe de volants.
-fn flyer(rng: &mut Rng, size: Size) -> Appearance {
-    let movement = pick(rng, size.moves());
-    let gun = pick(rng, size.guns());
+/// Par où entre un groupe de volants : le plus souvent par le haut, mais
+/// aussi par les côtés, de plus en plus au fil des niveaux (un groupe sur
+/// dix au niveau 1, un sur trois à partir du niveau 6), et, à partir du
+/// niveau 2, par le bas (les petits seulement). Les moyens ne passent par
+/// les côtés qu'à partir du niveau 3, et les gros entrent toujours par le
+/// haut. Les côtés
+/// restent dans le haut de l'écran, le bas près des bords : loin de
+/// l'avion.
+fn entry(rng: &mut Rng, size: Size, section: usize, stage: u32) -> Entry {
     let x = rng.range(-1.0, 1.0) * (HALF_W - 50.0);
+    // Les moyens, plus coriaces, ne viennent des côtés qu'à partir du
+    // niveau 3 ; seuls les petits viennent d'en bas.
+    if size == Size::Large || section < 2 || (size == Size::Middle && stage < 3) {
+        return Entry::top(x);
+    }
+    let side = (0.05 + 0.025 * stage as f32).min(0.18);
+    let bottom = if stage >= 2 && size == Size::Small {
+        0.12
+    } else {
+        0.0
+    };
+    let roll = rng.unit();
+    let side_y = rng.range(0.1, 0.75) * HALF_H;
+    if roll < side {
+        Entry {
+            edge: Edge::Left,
+            at: side_y,
+        }
+    } else if roll < 2.0 * side {
+        Entry {
+            edge: Edge::Right,
+            at: side_y,
+        }
+    } else if roll < 2.0 * side + bottom {
+        Entry {
+            edge: Edge::Bottom,
+            at: x.signum() * rng.range(0.5, 0.85) * HALF_W,
+        }
+    } else {
+        Entry::top(x)
+    }
+}
+
+/// Un groupe de volants : sa trajectoire est parfois un hybride de deux
+/// trajectoires de son gabarit.
+fn flyer(rng: &mut Rng, size: Size, section: usize, stage: u32) -> Appearance {
+    let movement = if rng.unit() < FLIGHT_HYBRID_CHANCE {
+        breed_flight(&mut Rng::new(rng.next_u64()), size.moves())
+            .map(|h| Motif::Hybrid(Arc::new(h)))
+    } else {
+        None
+    }
+    .unwrap_or_else(|| Motif::Pattern(pick(rng, size.moves())));
+    let gun = pick(rng, size.guns());
+    let entry = entry(rng, size, section, stage);
     let (count, interval, group_interval) = match size {
         Size::Small => (
             3 + (rng.unit() * 3.0) as u32,
@@ -277,7 +400,11 @@ fn flyer(rng: &mut Rng, size: Size) -> Appearance {
         Size::Large => (1, 0, 400),
     };
     Appearance {
-        spawn: Spawn::Flyer { size, movement, x },
+        spawn: Spawn::Flyer {
+            size,
+            movement,
+            entry,
+        },
         gun,
         count,
         interval,
@@ -330,6 +457,50 @@ fn boat(rng: &mut Rng, hull: Hull) -> Appearance {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn flyers_enter_from_every_side_but_the_bottom_waits_for_stage_two() {
+        let edges = |number: u32| -> Vec<(Size, Edge)> {
+            (0..20)
+                .flat_map(|run| StagePlan::generate(number, run).sections)
+                .flat_map(|s| match s {
+                    Section::Waves(w) => w,
+                    _ => Vec::new(),
+                })
+                .filter_map(|a| match a.spawn {
+                    Spawn::Flyer { size, entry, .. } => Some((size, entry.edge)),
+                    _ => None,
+                })
+                .collect()
+        };
+        let first = edges(1);
+        assert!(!first.iter().any(|(_, e)| *e == Edge::Bottom));
+        let later = edges(4);
+        for edge in [Edge::Top, Edge::Left, Edge::Right, Edge::Bottom] {
+            assert!(later.iter().any(|(_, e)| *e == edge), "{edge:?}");
+        }
+        assert!(
+            later
+                .iter()
+                .filter(|(s, _)| *s == Size::Large)
+                .all(|(_, e)| *e == Edge::Top)
+        );
+    }
+
+    #[test]
+    fn an_entry_turns_its_patterns_toward_the_screen() {
+        for (edge, at) in [
+            (Edge::Top, 50.0),
+            (Edge::Left, 100.0),
+            (Edge::Right, 100.0),
+            (Edge::Bottom, -150.0),
+        ] {
+            let entry = Entry { edge, at };
+            let inward = crate::bulletml::direction_vec(entry.heading());
+            // Le cap d'entrée pointe vers le centre de l'écran.
+            assert!(inward.dot(-entry.start()) > 0.0, "{edge:?}");
+        }
+    }
 
     #[test]
     fn the_same_stage_is_always_the_same() {

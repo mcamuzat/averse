@@ -1,0 +1,14 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Entre, ralentit, vire d'un quart de tour et traverse l'écran de biais,
+     puis s'en va. -->
+<action label="top">
+  <changeSpeed><speed>1.7</speed><term>1</term></changeSpeed>
+  <wait>45+$rand*30</wait>
+  <changeSpeed><speed>0.9</speed><term>25</term></changeSpeed>
+  <changeDirection><direction type="relative">-80</direction><term>40</term></changeDirection>
+  <wait>40</wait>
+  <changeSpeed><speed>1.6</speed><term>60</term></changeSpeed>
+  <wait>500</wait>
+</action>
+</bulletml>

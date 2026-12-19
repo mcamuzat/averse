@@ -118,11 +118,21 @@ pub struct Runner {
     last_fire: Option<(f32, f32)>,
     /// Tourelle miroir : directions et accélération horizontale inversées.
     mirror: bool,
+    /// Orientation, en degrés dans le sens horaire : les directions
+    /// absolues et les accélérations tournent d'autant. Un motif écrit
+    /// pour entrer par le haut entre ainsi par un côté ou par le bas.
+    turn: f32,
 }
 
 impl Runner {
     /// Exécute les actions `top` d'un programme.
     pub fn new(program: Arc<Program>, mirror: bool) -> Self {
+        Self::turned(program, mirror, 0.0)
+    }
+
+    /// Un runner orienté : « vers le bas » devient la direction
+    /// `180 + turn`. Le miroir s'applique avant la rotation.
+    pub fn turned(program: Arc<Program>, mirror: bool, turn: f32) -> Self {
         let threads = program
             .tops
             .iter()
@@ -136,10 +146,10 @@ impl Runner {
                 wait: 0,
             })
             .collect();
-        Self::with_threads(program, threads, mirror)
+        Self::with_threads(program, threads, mirror, turn)
     }
 
-    fn with_threads(program: Arc<Program>, threads: Vec<Thread>, mirror: bool) -> Self {
+    fn with_threads(program: Arc<Program>, threads: Vec<Thread>, mirror: bool, turn: f32) -> Self {
         Self {
             program,
             threads,
@@ -148,6 +158,7 @@ impl Runner {
             accel_change: None,
             last_fire: None,
             mirror,
+            turn,
         }
     }
 
@@ -299,6 +310,8 @@ impl Runner {
                         Some((SpeedKind::Sequence, v)) => v,
                     };
                     let per_frame = Vec2::new(axis(h, mover.accel.x), axis(v, mover.accel.y));
+                    // Tournée dans le sens horaire, comme les directions.
+                    let per_frame = Vec2::from_angle(-self.turn.to_radians()).rotate(per_frame);
                     self.accel_change = Some(Change { per_frame, frames });
                 }
                 Step::Wait(e) => {
@@ -320,7 +333,7 @@ impl Runner {
     fn resolve_direction(&self, kind: DirKind, v: f32, mover: &Mover, target: Vec2) -> f32 {
         match kind {
             DirKind::Aim => aim_angle(mover.pos, target) + v,
-            DirKind::Absolute => self.signed(v),
+            DirKind::Absolute => self.turn + self.signed(v),
             DirKind::Relative => mover.direction + self.signed(v),
             DirKind::Sequence => {
                 let previous = self
@@ -391,7 +404,7 @@ impl Runner {
                     }
                 })
                 .collect();
-            Runner::with_threads(Arc::clone(&program), threads, self.mirror)
+            Runner::with_threads(Arc::clone(&program), threads, self.mirror, self.turn)
         });
         out.push(Shot {
             mover: Mover::new(mover.pos, direction, speed),
@@ -529,6 +542,38 @@ mod tests {
             .map(|s| s.mover.direction)
             .collect();
         assert_eq!(dirs, vec![90.0, 100.0, 110.0, 120.0]);
+    }
+
+    #[test]
+    fn a_turned_runner_rotates_absolute_directions_only() {
+        let p = Arc::new(
+            Program::parse(
+                r#"<bulletml><action label="top">
+                    <fire><direction type="absolute">180</direction><bullet/></fire>
+                    <fire><direction type="aim">0</direction><bullet/></fire>
+                </action></bulletml>"#,
+            )
+            .unwrap(),
+        );
+        let mut runner = Runner::turned(Arc::clone(&p), false, -90.0);
+        let mut mover = Mover::new(Vec2::ZERO, 180.0, 0.0);
+        let mut out = Vec::new();
+        let mut rand = || 0.5;
+        let mut ctx = Ctx {
+            target: Vec2::new(0.0, -100.0),
+            rank: 0.5,
+            rand: &mut rand,
+        };
+        runner.step(&mut mover, &mut ctx, &mut out);
+        // « Vers le bas », tourné d'un quart de tour : vers la droite.
+        assert!((out[0].mover.direction - 90.0).abs() < 1e-3);
+        // La visée ne tourne pas.
+        assert!((out[1].mover.direction.rem_euclid(360.0) - 180.0).abs() < 1e-3);
+        // En miroir, le même motif part vers la gauche.
+        let mut runner = Runner::turned(p, true, 90.0);
+        out.clear();
+        runner.step(&mut mover, &mut ctx, &mut out);
+        assert!((out[0].mover.direction.rem_euclid(360.0) - 270.0).abs() < 1e-3);
     }
 
     #[test]

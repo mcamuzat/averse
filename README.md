@@ -78,6 +78,16 @@ section 4**, encore des vagues (dont une ruée d'ennemis moyens), puis le
 (petits, moyens ou gros) qui partagent une trajectoire et un tir ; il y a de
 plus en plus d'ennemis lourds au fil du niveau.
 
+**De tous les côtés.** Les volants n'entrent pas tous par le haut : à
+partir de la troisième section, des groupes arrivent par la gauche ou par
+la droite (un sur dix au niveau 1, un sur trois à partir du niveau 6), et,
+dès le niveau 2, des petits surgissent d'en bas, près des bords. Un chevron
+rouge clignote sur le bord, un peu moins d'une seconde, avant qu'ils
+n'entrent. Leurs trajectoires et leurs tirs sont les mêmes motifs, tournés
+vers l'intérieur de l'écran : venus de la gauche, ils tirent vers la
+droite ; venus d'en bas, vers le haut. Les gros entrent toujours par le
+haut, et les moyens ne viennent des côtés qu'à partir du niveau 3.
+
 **En bas, dix décors.** Chaque niveau tire son décor de sa graine :
 **rivière** (sapins sur les rives), **forêt** traversée d'un chemin,
 **village** aux maisons de papier le long d'une route, **canyon** aux
@@ -151,6 +161,15 @@ tourelle de gauche tire en miroir de celle de droite. Le grand boss a trois
 phases, chacune avec ses propres attaques ; une phase non vaincue à temps
 s'achève sans prime.
 
+**Les assistants.** À partir de sa deuxième phase d'attaque (dès le
+niveau 2, et dès la première à partir du niveau 6), le grand boss lâche
+deux assistants : des hexagones blindés, indestructibles, que les tirs de
+l'avion traversent. Ils gagnent un poste sur les deux bords de l'écran,
+dans les coins du bas ou à mi-hauteur, et tirent de là vers l'intérieur :
+les tirs du boss ne viennent plus seulement du haut. Ils se taisent quand
+l'avion est tout près d'eux, et rentrent à chaque spell card. Le boss
+intermédiaire en a aussi pour sa dernière phase, à partir du niveau 4.
+
 **Une graine par niveau.** Tout le plan d'un niveau (vagues et boss) est
 tiré d'une graine. En mode fixe, elle ne dépend que du numéro : le niveau 3
 est toujours le même et s'apprend, comme dans rRootage. En mode aléatoire
@@ -187,7 +206,8 @@ Parsec47. Ce dépôt en contient un interpréteur écrit de zéro (`src/bulletml
 et sa propre bibliothèque de motifs (`patterns/`) ; aucun code ni motif de
 ces jeux n'est repris.
 
-La bibliothèque compte 90 motifs : 4 trajectoires, 30 attaques de boss
+La bibliothèque compte 94 motifs : 8 trajectoires (dont un looping, une
+traversée en biais, une ondulation et une orbite), 30 attaques de boss
 (éventail, rosace, pluie, éclat, fouet, croix, rideau, tourbillon, pli qui
 se fige puis se replie sur le joueur, graines qui se fendent, aiguilles,
 serpents, ailes rabattues par la pesanteur, treillis, éventail de lasers,
@@ -215,6 +235,14 @@ enfants, et des motifs impossibles finissent par y apparaître ; ici,
 chaque hybride est d'abord joué à blanc six secondes
 (`src/sim/hybrid.rs`) et n'est gardé que s'il tire encore à la fin, sans
 dépasser la densité de ses parents. Les lasers ne se croisent pas.
+
+Les **trajectoires** des volants se croisent aussi, autrement : elles
+n'ont pas de sous-arbres, seulement une suite de pas (accélérer, virer,
+attendre). Un groupe sur trois a une trajectoire née du début de l'une et
+de la fin de l'autre, coupées au hasard (croisement en un point). Chacune
+est essayée à blanc : elle doit traverser l'écran au moins une seconde et
+demie, en repartir dans les 25 secondes, ne pas s'attarder dans le bas de
+l'écran où vole l'avion, ni filer trop vite pour qu'on la voie venir.
 
 **Formes de projectiles.** Une extension, que les autres interpréteurs
 ignorent : l'attribut `shape` d'un `<bullet>` choisit son allure et ce qui

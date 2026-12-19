@@ -961,6 +961,11 @@ impl Game {
         for e in enemies.iter_mut() {
             e.age += 1;
             e.flash = e.flash.saturating_sub(1);
+            // Annoncé sur le bord, il attend avant d'entrer.
+            if e.hold > 0 {
+                e.hold -= 1;
+                continue;
+            }
             let mut ctx = Ctx {
                 target: player.pos,
                 rank,
@@ -2359,6 +2364,40 @@ mod tests {
             age: 0,
             mark: None,
         }
+    }
+
+    #[test]
+    fn a_side_entrant_waits_announced_then_flies_in() {
+        use crate::sim::hybrid::Motif;
+        use crate::sim::stage::{Edge, Entry, SIDE_ENTRY_WARNING};
+        let mut g = playing();
+        let entry = Entry {
+            edge: Edge::Left,
+            at: 150.0,
+        };
+        let mut e = Enemy::entering(
+            Size::Small,
+            entry,
+            &Motif::Pattern(Pattern::MoveDive),
+            Pattern::SmallAimed,
+        );
+        e.id = 9;
+        let start = e.mover.pos;
+        g.enemies = vec![e];
+        for _ in 0..SIDE_ENTRY_WARNING - 1 {
+            g.update_enemies();
+        }
+        assert_eq!(g.enemies[0].mover.pos, start, "il attend sur le bord");
+        for _ in 0..40 {
+            g.update_enemies();
+        }
+        let e = g.enemies.iter().find(|e| e.id == 9).expect("toujours là");
+        assert!(
+            e.mover.pos.x > -HALF_W + 20.0,
+            "entré par la gauche : {:?}",
+            e.mover.pos
+        );
+        assert!((e.mover.pos.y - start.y).abs() < 20.0, "à l'horizontale");
     }
 
     #[test]

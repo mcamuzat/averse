@@ -7,8 +7,9 @@
 
 use glam::Vec2;
 
+use super::hybrid::Motif;
 use super::patterns::Pattern;
-use super::stage::{Appearance, Spawn, Track};
+use super::stage::{Appearance, Entry, Spawn, Track};
 use super::terrain::{Side, Terrain};
 use crate::bulletml::{Mover, Runner, direction_vec};
 
@@ -48,9 +49,20 @@ impl Size {
 
     pub fn moves(self) -> &'static [Pattern] {
         match self {
-            Size::Small => &[Pattern::MoveDive, Pattern::MoveSwoop, Pattern::MoveZigzag],
-            Size::Middle => &[Pattern::MoveHover, Pattern::MoveDive],
-            Size::Large => &[Pattern::MoveHover],
+            Size::Small => &[
+                Pattern::MoveDive,
+                Pattern::MoveSwoop,
+                Pattern::MoveZigzag,
+                Pattern::MoveLoop,
+                Pattern::MoveWeave,
+            ],
+            Size::Middle => &[
+                Pattern::MoveHover,
+                Pattern::MoveDive,
+                Pattern::MoveStrafe,
+                Pattern::MoveOrbit,
+            ],
+            Size::Large => &[Pattern::MoveHover, Pattern::MoveOrbit],
         }
     }
 
@@ -264,10 +276,26 @@ pub struct Enemy {
     /// Abattu, il tire un dernier coup droit sur l'avion.
     pub avenger: bool,
     raygun: bool,
+    /// Images à attendre, annoncé sur le bord, avant d'entrer.
+    pub hold: u32,
+    /// Miroir et rotation de ses motifs (voir [`Entry::orientation`]).
+    mirror: bool,
+    turn: f32,
 }
 
 impl Enemy {
     fn with(unit: Unit, pos: Vec2, motion: Motion, gun: Pattern, mirror: bool) -> Self {
+        Self::oriented(unit, pos, motion, gun, (mirror, 0.0))
+    }
+
+    /// Un ennemi dont les canons tirent orientés : `(miroir, rotation)`.
+    fn oriented(
+        unit: Unit,
+        pos: Vec2,
+        motion: Motion,
+        gun: Pattern,
+        (mirror, turn): (bool, f32),
+    ) -> Self {
         let guns = unit
             .mounts()
             .iter()
@@ -276,14 +304,14 @@ impl Enemy {
                 offset,
                 facing: 180.0,
                 // Deux canons sur une coque : le second tire en miroir.
-                runner: Runner::new(gun.program(), mirror ^ (i % 2 == 1)),
+                runner: Runner::turned(gun.program(), mirror ^ (i % 2 == 1), turn),
             })
             .collect();
         Self {
             id: 0,
             unit,
-            // Tous entrent par le haut, tournés vers le bas.
-            mover: Mover::new(pos, 180.0, 0.0),
+            // Tournés vers le bas, ou vers l'intérieur de l'écran.
+            mover: Mover::new(pos, 180.0 + turn, 0.0),
             hp: unit.hp(),
             flash: 0,
             age: 0,
@@ -292,6 +320,9 @@ impl Enemy {
             guns,
             avenger: false,
             raygun: false,
+            hold: 0,
+            mirror,
+            turn,
         }
     }
 
@@ -301,31 +332,48 @@ impl Enemy {
         Self::with(Unit::Flyer(size), pos, motion, gun, mirror)
     }
 
+    /// Un volant qui entre par un bord ; sa trajectoire et son tir sont
+    /// tournés vers l'intérieur de l'écran.
+    pub fn entering(size: Size, entry: Entry, movement: &Motif, gun: Pattern) -> Self {
+        let (mirror, turn) = entry.orientation();
+        let motion = Motion::Pattern(Runner::turned(movement.program(), mirror, turn));
+        let mut e = Self::oriented(
+            Unit::Flyer(size),
+            entry.start(),
+            motion,
+            gun,
+            (mirror, turn),
+        );
+        e.hold = entry.warning();
+        e
+    }
+
     /// L'ennemi d'une apparition, en haut de l'écran. `scroll` situe l'écran
     /// dans le décor. Une tourelle qui tomberait dans l'eau n'apparaît pas.
     pub fn spawn(a: &Appearance, terrain: &Terrain, scroll: f32) -> Option<Self> {
         let y = super::HALF_H + 24.0;
         let world = y + scroll;
-        Some(match a.spawn {
-            Spawn::Flyer { size, movement, x } => {
-                // Ceux de droite partent en miroir de ceux de gauche.
-                Self::flyer(size, Vec2::new(x, y), movement, a.gun, x > 0.0)
-            }
-            Spawn::Helicopter { movement, x } => Self::with(
+        Some(match &a.spawn {
+            Spawn::Flyer {
+                size,
+                movement,
+                entry,
+            } => Self::entering(*size, *entry, movement, a.gun),
+            &Spawn::Helicopter { movement, x } => Self::with(
                 Unit::Helicopter,
                 Vec2::new(x, y),
                 Motion::Pattern(Runner::new(movement.program(), x > 0.0)),
                 a.gun,
                 x > 0.0,
             ),
-            Spawn::Boat { hull, lane, speed } => Self::with(
+            &Spawn::Boat { hull, lane, speed } => Self::with(
                 Unit::Boat(hull),
                 Vec2::new(terrain.river_x(lane, world), y),
                 Motion::Lane { lane, speed },
                 a.gun,
                 lane > 0.0,
             ),
-            Spawn::Tank {
+            &Spawn::Tank {
                 track: Track::Lane(lane),
                 speed,
             } => Self::with(
@@ -335,7 +383,7 @@ impl Enemy {
                 a.gun,
                 lane > 0.0,
             ),
-            Spawn::Tank {
+            &Spawn::Tank {
                 track: Track::Bank { side, inset },
                 speed,
             } => Self::with(
@@ -345,7 +393,7 @@ impl Enemy {
                 a.gun,
                 side == Side::Right,
             ),
-            Spawn::Turret { side, inset } => Self::with(
+            &Spawn::Turret { side, inset } => Self::with(
                 Unit::Turret,
                 Vec2::new(terrain.shore_x(side, inset, world)?, y),
                 Motion::Anchored,
@@ -360,7 +408,7 @@ impl Enemy {
         self.raygun = true;
         let pattern = self.unit.raygun();
         for (i, gun) in self.guns.iter_mut().enumerate() {
-            gun.runner = Runner::new(pattern.program(), i % 2 == 1);
+            gun.runner = Runner::turned(pattern.program(), self.mirror ^ (i % 2 == 1), self.turn);
         }
     }
 

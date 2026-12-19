@@ -1,0 +1,13 @@
+<?xml version="1.0" ?>
+<bulletml type="vertical">
+<!-- Entre, tourne en rond le temps de tirer, puis file en tangente. -->
+<action label="top">
+  <changeSpeed><speed>1.6</speed><term>1</term></changeSpeed>
+  <wait>40+$rand*20</wait>
+  <changeSpeed><speed>1.0</speed><term>20</term></changeSpeed>
+  <changeDirection><direction type="sequence">3</direction><term>130</term></changeDirection>
+  <wait>130</wait>
+  <changeSpeed><speed>2.2</speed><term>40</term></changeSpeed>
+  <wait>500</wait>
+</action>
+</bulletml>

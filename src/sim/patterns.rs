@@ -11,6 +11,10 @@ pub enum Pattern {
     MoveSwoop,
     MoveHover,
     MoveZigzag,
+    MoveLoop,
+    MoveStrafe,
+    MoveWeave,
+    MoveOrbit,
     SmallAimed,
     SmallTrio,
     SmallHeavy,
@@ -100,11 +104,15 @@ pub enum Pattern {
 }
 
 impl Pattern {
-    pub const ALL: [Pattern; 90] = [
+    pub const ALL: [Pattern; 94] = [
         Pattern::MoveDive,
         Pattern::MoveSwoop,
         Pattern::MoveHover,
         Pattern::MoveZigzag,
+        Pattern::MoveLoop,
+        Pattern::MoveStrafe,
+        Pattern::MoveWeave,
+        Pattern::MoveOrbit,
         Pattern::SmallAimed,
         Pattern::SmallTrio,
         Pattern::SmallHeavy,
@@ -246,7 +254,14 @@ impl Pattern {
     pub fn is_movement(self) -> bool {
         matches!(
             self,
-            Pattern::MoveDive | Pattern::MoveSwoop | Pattern::MoveHover | Pattern::MoveZigzag
+            Pattern::MoveDive
+                | Pattern::MoveSwoop
+                | Pattern::MoveHover
+                | Pattern::MoveZigzag
+                | Pattern::MoveLoop
+                | Pattern::MoveStrafe
+                | Pattern::MoveWeave
+                | Pattern::MoveOrbit
         )
     }
 
@@ -263,6 +278,10 @@ impl Pattern {
             Pattern::MoveSwoop => include_str!("../../patterns/move_swoop.xml"),
             Pattern::MoveHover => include_str!("../../patterns/move_hover.xml"),
             Pattern::MoveZigzag => include_str!("../../patterns/move_zigzag.xml"),
+            Pattern::MoveLoop => include_str!("../../patterns/move_loop.xml"),
+            Pattern::MoveStrafe => include_str!("../../patterns/move_strafe.xml"),
+            Pattern::MoveWeave => include_str!("../../patterns/move_weave.xml"),
+            Pattern::MoveOrbit => include_str!("../../patterns/move_orbit.xml"),
             Pattern::SmallAimed => include_str!("../../patterns/small_aimed.xml"),
             Pattern::SmallTrio => include_str!("../../patterns/small_trio.xml"),
             Pattern::MiddleRing => include_str!("../../patterns/middle_ring.xml"),

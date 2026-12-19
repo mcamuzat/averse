@@ -107,6 +107,7 @@ pub fn draw_scene(gizmos: &mut Gizmos, game: &Game) {
             draw_spell_circle(gizmos, boss, t);
         }
         draw_boss(gizmos, boss, t);
+        draw_helpers(gizmos, boss, t);
     }
     for s in &game.sparks {
         if inside(s.pos, -2.0) {
@@ -529,6 +530,24 @@ fn draw_mirror(gizmos: &mut Gizmos, game: &Game) {
 /// Au-delà, l'onde est sortie de l'écran.
 const MIRROR_REACH_SHOWN: f32 = 2.0 * (HALF_W + HALF_H);
 
+/// Un volant qui va entrer par un côté ou par le bas : un chevron
+/// clignotant sur le bord, pointé vers l'intérieur.
+fn draw_entry_warning(gizmos: &mut Gizmos, e: &Enemy) {
+    if (e.hold / 5).is_multiple_of(2) {
+        return;
+    }
+    let inward = direction_vec(e.mover.direction);
+    let edge = e.mover.pos.clamp(
+        Vec2::new(-HALF_W, -HALF_H) + 10.0,
+        Vec2::new(HALF_W, HALF_H) - 10.0,
+    );
+    let side = inward.perp() * 7.0;
+    let tip = edge + inward * 6.0;
+    let color = glow(Color::srgb(1.0, 0.45, 0.35), 1.8);
+    gizmos.line_2d(tip - inward * 8.0 + side, tip, color);
+    gizmos.line_2d(tip - inward * 8.0 - side, tip, color);
+}
+
 /// Les ennemis d'en bas sont pliés dans le décor (`paper`) ; il ne reste
 /// ici que leurs canons, et le sillage des bateaux.
 fn draw_ground(gizmos: &mut Gizmos, e: &Enemy) {
@@ -560,6 +579,10 @@ fn draw_ground(gizmos: &mut Gizmos, e: &Enemy) {
 /// Les ennemis volants sont tout en papier ; ceux d'en bas gardent ici
 /// leurs canons et leur sillage.
 fn draw_enemy(gizmos: &mut Gizmos, e: &Enemy) {
+    if e.hold > 0 {
+        draw_entry_warning(gizmos, e);
+        return;
+    }
     if !e.unit.airborne() {
         draw_ground(gizmos, e);
     }
@@ -578,6 +601,31 @@ fn draw_enemy(gizmos: &mut Gizmos, e: &Enemy) {
 /// Le boss, façon rRootage : son corps de papier plié (`paper`) est cerclé
 /// de lumière, son cœur pulse, et ses tourelles brillent au bout de leurs
 /// bras. La barre de vie de la phase est en haut.
+/// Les assistants du boss : un hexagone blindé à double contour, qui
+/// tourne, et un cœur blanc ; un fil de lumière les relie au boss tant
+/// qu'ils gagnent leur poste.
+fn draw_helpers(gizmos: &mut Gizmos, boss: &Boss, t: f32) {
+    let color = Color::hsl(boss.plan.hue * 360.0, 0.7, 0.6);
+    for h in &boss.helpers {
+        if !h.posted() {
+            gizmos.line_2d(boss.pos, h.pos, color.with_alpha(0.25));
+        }
+        let spin = t * 0.04;
+        polygon(gizmos, h.pos, 11.0, 6, spin, glow(color, 1.8));
+        polygon(
+            gizmos,
+            h.pos,
+            7.5,
+            6,
+            -spin,
+            glow(color, 1.2).with_alpha(0.8),
+        );
+        gizmos
+            .circle_2d(h.pos, 2.5 + 0.8 * (t * 0.2).sin(), Color::WHITE)
+            .resolution(8);
+    }
+}
+
 fn draw_boss(gizmos: &mut Gizmos, boss: &Boss, t: f32) {
     let hue = boss.plan.hue * 360.0;
     let base = Color::hsl(hue, 0.75, 0.55);

@@ -19,7 +19,7 @@ use std::sync::Arc;
 
 use glam::Vec2;
 
-use super::hybrid::{Attack, HYBRID_CHANCE, breed};
+use super::hybrid::{HYBRID_CHANCE, Motif, breed};
 use super::patterns::Pattern;
 use super::rng::Rng;
 use super::spell::SpellCard;
@@ -36,7 +36,7 @@ pub const PHASE_PAUSE: u32 = 70;
 #[derive(Debug, Clone, PartialEq)]
 pub struct PhasePlan {
     /// Une attaque par groupe de tourelles (la paire gauche/droite).
-    pub attacks: Vec<Attack>,
+    pub attacks: Vec<Motif>,
     /// Tourelle centrale, à l'avant du corps.
     pub center: Option<Pattern>,
     /// Une spell card remplace les attaques des tourelles.
@@ -45,6 +45,128 @@ pub struct PhasePlan {
     pub hp: f32,
     /// Délai avant que la phase ne se termine d'elle-même, sans prime.
     pub frames: u32,
+    /// Les assistants de la phase, postés autour de l'écran.
+    pub helpers: Vec<HelperPlan>,
+}
+
+/// Le poste d'un assistant : où il se tient à l'écran, et comment ses
+/// motifs sont orientés pour tirer vers l'intérieur (voir
+/// [`Runner::turned`]).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Post {
+    pub at: Vec2,
+    pub mirror: bool,
+    pub turn: f32,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct HelperPlan {
+    pub post: Post,
+    pub attack: Pattern,
+}
+
+/// Un assistant du boss : un satellite indestructible, que les tirs de
+/// l'avion traversent. Il sort du boss au début d'une phase, gagne son
+/// poste sur un bord ou au milieu de l'écran, et tire de là : les tirs du
+/// boss ne viennent plus seulement du haut.
+#[derive(Debug, Clone)]
+pub struct Helper {
+    pub pos: Vec2,
+    pub post: Post,
+    pub runner: Runner,
+}
+
+impl Helper {
+    /// Arrivé à son poste.
+    pub fn posted(&self) -> bool {
+        self.pos.distance(self.post.at) < 1.0
+    }
+}
+
+/// Vitesse d'un assistant qui rejoint son poste, par image.
+const HELPER_SPEED: f32 = 5.0;
+/// Un assistant ne tire pas sur un avion plus près que cela de lui.
+pub const HELPER_SAFE_DISTANCE: f32 = 80.0;
+
+/// Les attaques des assistants : légères, aucune à lasers.
+const HELPER_ATTACKS: [Pattern; 8] = [
+    Pattern::TurretBurst,
+    Pattern::TurretSpread,
+    Pattern::SmallTrio,
+    Pattern::MiddleStream,
+    Pattern::MiddleRing,
+    Pattern::BossNeedle,
+    Pattern::BossSine,
+    Pattern::BossHook,
+];
+
+/// Une paire d'assistants symétriques : sur les côtés (tirant vers
+/// l'intérieur), dans les coins du bas (tirant vers le haut), ou à
+/// mi-hauteur (tirant vers le bas).
+fn helper_pair(rng: &mut Rng) -> Vec<HelperPlan> {
+    let attack = pick(rng, &HELPER_ATTACKS);
+    let roll = rng.unit();
+    let posts = if roll < 0.45 {
+        let y = rng.range(-0.15, 0.45) * HALF_H;
+        [
+            Post {
+                at: Vec2::new(-HALF_W + 18.0, y),
+                mirror: false,
+                turn: -90.0,
+            },
+            Post {
+                at: Vec2::new(HALF_W - 18.0, y),
+                mirror: true,
+                turn: 90.0,
+            },
+        ]
+    } else if roll < 0.75 {
+        let at = Vec2::new(HALF_W - 26.0, -HALF_H + 26.0);
+        [
+            Post {
+                at: Vec2::new(-at.x, at.y),
+                mirror: true,
+                turn: 180.0,
+            },
+            Post {
+                at,
+                mirror: false,
+                turn: 180.0,
+            },
+        ]
+    } else {
+        let at = Vec2::new(
+            rng.range(0.35, 0.65) * HALF_W,
+            rng.range(-0.05, 0.2) * HALF_H,
+        );
+        [
+            Post {
+                at: Vec2::new(-at.x, at.y),
+                mirror: false,
+                turn: 0.0,
+            },
+            Post {
+                at,
+                mirror: true,
+                turn: 0.0,
+            },
+        ]
+    };
+    posts
+        .into_iter()
+        .map(|post| HelperPlan { post, attack })
+        .collect()
+}
+
+/// Les phases d'attaque qui ont des assistants : celles du grand boss à
+/// partir de la deuxième dès le niveau 2, et toutes dès le niveau 6 ; la
+/// dernière du boss intermédiaire à partir du niveau 4.
+fn has_helpers(stage: u32, big: bool, phase: usize, attack_count: usize) -> bool {
+    if big {
+        (stage >= 2 && phase >= 1) || stage >= 6
+    } else {
+        stage >= 4 && phase + 1 == attack_count
+    }
 }
 
 /// La forme du corps d'un boss.
@@ -437,12 +559,12 @@ impl BossPlan {
                                 let parents: Vec<Pattern> =
                                     pool.iter().copied().filter(|p| !p.fires_lasers()).collect();
                                 if let Some(h) = breed(&mut Rng::new(rng.next_u64()), &parents) {
-                                    return Attack::Hybrid(Arc::new(h));
+                                    return Motif::Hybrid(Arc::new(h));
                                 }
                             }
                             let attack = pick(rng, &pool);
                             lasers |= attack.fires_lasers();
-                            Attack::Pattern(attack)
+                            Motif::Pattern(attack)
                         })
                         .collect()
                 },
@@ -458,6 +580,14 @@ impl BossPlan {
                     })
                 }),
                 spell: None,
+                helpers: {
+                    let mut helpers_rng = Rng::new(rng.next_u64());
+                    if has_helpers(stage, big, phase, attack_count) {
+                        helper_pair(&mut helpers_rng)
+                    } else {
+                        Vec::new()
+                    }
+                },
                 hp: attack_hp,
                 frames: if big { 40 * 60 } else { 25 * 60 },
             });
@@ -466,6 +596,7 @@ impl BossPlan {
                     attacks: Vec::new(),
                     center: None,
                     spell: Some(*card),
+                    helpers: Vec::new(),
                     // Une carte demande d'esquiver plus que de tirer : un
                     // peu moins de vie, un peu plus de temps.
                     hp: attack_hp * 0.8,
@@ -613,6 +744,8 @@ pub struct Boss {
     pub trail: VecDeque<Vec2>,
     /// La ruée du serpent.
     pub lunge: Lunge,
+    /// Les assistants de la phase en cours.
+    pub helpers: Vec<Helper>,
 }
 
 impl Boss {
@@ -629,6 +762,7 @@ impl Boss {
             turrets: Vec::new(),
             trail: VecDeque::with_capacity(TRAIL + 1),
             lunge: Lunge::Rest { wait: LUNGE_REST },
+            helpers: Vec::new(),
             plan,
         };
         boss.arm_phase();
@@ -646,6 +780,16 @@ impl Boss {
             self.pos.x -= car_pitch(self.plan.half_size);
         }
         let phase = &self.plan.phases[self.phase];
+        // Les assistants de la phase sortent du boss.
+        self.helpers = phase
+            .helpers
+            .iter()
+            .map(|h| Helper {
+                pos: self.pos,
+                post: h.post,
+                runner: Runner::turned(h.attack.program(), h.post.mirror, h.post.turn),
+            })
+            .collect();
         self.hp = phase.hp;
         self.phase_frames = phase.frames;
         let mut turrets = Vec::new();
@@ -687,6 +831,12 @@ impl Boss {
             });
         }
         self.turrets = turrets;
+    }
+
+    /// Passe directement à la phase donnée (outil de développement).
+    pub fn skip_to_phase(&mut self, phase: usize) {
+        self.phase = phase.min(self.plan.phases.len() - 1);
+        self.arm_phase();
     }
 
     /// Points de vie pleins de la phase en cours.
@@ -882,6 +1032,9 @@ impl Boss {
         for turret in &mut self.turrets {
             turret.mover.pos = self.pos + turret.offset;
         }
+        for helper in &mut self.helpers {
+            helper.pos += (helper.post.at - helper.pos).clamp_length_max(HELPER_SPEED);
+        }
         if self.pause > 0 {
             self.pause -= 1;
             return None;
@@ -890,6 +1043,23 @@ impl Boss {
         // retour : sinon il tirerait à bout portant sur l'avion qu'il vient
         // de rejoindre. Ses programmes reprennent où ils en étaient.
         if matches!(self.lunge, Lunge::Rest { .. }) {
+            // Postés, les assistants tirent, sauf sur un avion tout près.
+            for helper in &mut self.helpers {
+                if !helper.posted() || helper.pos.distance(target) < HELPER_SAFE_DISTANCE {
+                    continue;
+                }
+                let mut ctx = Ctx {
+                    target,
+                    rank,
+                    rand: &mut *rand,
+                };
+                let first = out.len();
+                let mut mover = Mover::new(helper.pos, 180.0 + helper.post.turn, 0.0);
+                helper.runner.step(&mut mover, &mut ctx, out);
+                for shot in &mut out[first..] {
+                    shot.hue_shift = 0.35;
+                }
+            }
             for turret in &mut self.turrets {
                 let mut ctx = Ctx {
                     target,
@@ -1052,6 +1222,60 @@ mod tests {
 
     fn plans(biome: Biome, big: bool) -> impl Iterator<Item = BossPlan> {
         (1..500).map(move |seed| BossPlan::generate(&mut Rng::new(seed), 3, big, biome, &[]))
+    }
+
+    #[test]
+    fn helpers_take_their_posts_and_fire_inward_but_spare_a_close_plane() {
+        let plan = plan_of(Form::Machine, true);
+        assert!(
+            plan.phases[0].helpers.is_empty(),
+            "pas à la première phase au niveau 3"
+        );
+        let phase = plan
+            .phases
+            .iter()
+            .position(|p| !p.helpers.is_empty())
+            .expect("une phase avec assistants");
+        let mut boss = Boss::new(plan);
+        boss.entering = false;
+        boss.pos = Vec2::new(0.0, HOME_Y);
+        boss.phase = phase;
+        boss.arm_phase();
+        assert_eq!(boss.helpers.len(), 2);
+        let mut rand = || 0.5;
+        let mut out = Vec::new();
+        // Loin des assistants : au centre, en haut.
+        let target = Vec2::new(0.0, 250.0);
+        for _ in 0..300 {
+            boss.update(SCENE, target, 0.5, &mut rand, &mut out);
+        }
+        assert!(boss.helpers.iter().all(Helper::posted));
+        let posts: Vec<Vec2> = boss.helpers.iter().map(|h| h.pos).collect();
+        assert!(
+            out.iter()
+                .any(|s| posts.iter().any(|p| s.mover.pos.distance(*p) < 1.0)),
+            "ils tirent depuis leur poste"
+        );
+        // Un avion tout près d'eux : ils se taisent.
+        out.clear();
+        let near = posts[0] + Vec2::new(10.0, 10.0);
+        for _ in 0..200 {
+            boss.update(SCENE, near, 0.5, &mut rand, &mut out);
+        }
+        assert!(
+            !out.iter().any(|s| s.mover.pos.distance(posts[0]) < 1.0),
+            "pas à bout portant"
+        );
+        // Une spell card les renvoie.
+        let spell = boss
+            .plan
+            .phases
+            .iter()
+            .position(|p| p.spell.is_some())
+            .unwrap();
+        boss.phase = spell;
+        boss.arm_phase();
+        assert!(boss.helpers.is_empty());
     }
 
     fn plan_of(form: Form, big: bool) -> BossPlan {
@@ -1302,7 +1526,7 @@ mod tests {
                 for a in phase
                     .attacks
                     .iter()
-                    .filter_map(Attack::pattern)
+                    .filter_map(Motif::pattern)
                     .chain(phase.center)
                 {
                     assert!(!matches!(
@@ -1322,7 +1546,7 @@ mod tests {
                     let lasers = phase
                         .attacks
                         .iter()
-                        .filter_map(Attack::pattern)
+                        .filter_map(Motif::pattern)
                         .chain(phase.center)
                         .filter(|a| a.fires_lasers())
                         .count();
