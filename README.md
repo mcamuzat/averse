@@ -49,7 +49,7 @@ plus de son tir concentré.
   effacent l'écran et frappent tout ce qui s'y trouve ;
 - le **miroir**, une aile argentée, n'a qu'une bombe, qui se charge en
   frôlant les projectiles (un arc autour de l'avion montre la charge, il
-  bat quand elle est pleine ; 60 frôlements la remplissent). Son onde part
+  bat quand elle est pleine ; 15 frôlements la remplissent). Son onde part
   de l'avion et couvre l'écran en une demi-seconde : tant qu'elle dure,
   l'avion est invulnérable, et chaque projectile qu'elle atteint est
   renvoyé à qui l'a tiré, le boss ou l'ennemi le plus proche, en perle

@@ -72,7 +72,7 @@ impl Craft {
 pub const MIRROR_FRAMES: u32 = 100;
 /// Charge gagnée par projectile frôlé : une bombe tous les `1 / MIRROR_CHARGE`
 /// frôlements.
-pub const MIRROR_CHARGE: f32 = 1.0 / 60.0;
+pub const MIRROR_CHARGE: f32 = 1.0 / 15.0;
 /// Charge laissée après une vie perdue.
 const MIRROR_RESPAWN_CHARGE: f32 = 0.5;
 
@@ -262,7 +262,7 @@ mod tests {
     fn the_mirror_charges_its_single_bomb_by_grazing() {
         let mut p = Player::new(START_LIVES, Craft::Mirror);
         assert!(!p.try_bomb(), "pas chargée");
-        p.grazed(59);
+        p.grazed(14);
         assert!(!p.try_bomb());
         p.grazed(1);
         assert!(p.try_bomb());
