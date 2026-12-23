@@ -21,7 +21,7 @@ Aucun paquet système n'est nécessaire : ni son, ni manette, ni Wayland natif
 | Bouger      | flèches                                           |
 | Tirer       | Z (QWERTY), W (AZERTY) ou Espace                  |
 | Mode lent   | Maj : tir concentré, point touchable, visée auto  |
-| Bombe       | X : efface ou renvoie les tirs, protège           |
+| Bombe       | X : efface les tirs, protège                      |
 | Pause       | P                                                 |
 | Musique     | M (coupe ou remet la musique)                     |
 | Plein écran | F11 ou Alt+Entrée                                 |
@@ -43,18 +43,8 @@ l'avion verrouille jusqu'à quatre cibles devant lui (un viseur se resserre
 sur chacune) et, en tirant, leur envoie des lasers à tête chercheuse, en
 plus de son tir concentré.
 
-**Deux avions**, au choix sur l'écran titre :
-
-- le **classique** a trois bombes, rendues à chaque vie perdue, qui
-  effacent l'écran et frappent tout ce qui s'y trouve ;
-- le **miroir**, une aile argentée, n'a qu'une bombe, qui se charge en
-  frôlant les projectiles (un arc autour de l'avion montre la charge, il
-  bat quand elle est pleine ; 15 frôlements la remplissent). Son onde part
-  de l'avion et couvre l'écran en une demi-seconde : tant qu'elle dure,
-  l'avion est invulnérable, et chaque projectile qu'elle atteint est
-  renvoyé à qui l'a tiré, le boss ou l'ennemi le plus proche, en perle
-  argentée à tête chercheuse. Les lasers, eux, se brisent. Une vie perdue
-  laisse au moins une demi-charge.
+**Trois bombes**, rendues à chaque vie perdue : elles effacent l'écran et
+frappent tout ce qui s'y trouve.
 
 Frôler un projectile sans le toucher rapporte des points.
 
@@ -113,20 +103,15 @@ viennent se poster et tournent leur nez vers l'avion pour le viser ; le
 corps des boss est en papier plié. Seuls les projectiles, les explosions et les tourelles des
 boss brillent.
 
-**Le mode sniper.** Sur l'écran titre, « Tirs ennemis : SNIPER » remplace
-les couronnes et les spirales des ennemis par un fusil à rayon : une cible
-rouge se dessine là où il vise et se resserre trois quarts de seconde, puis
-clignote, et le coup part, si vite qu'une fois lâché on ne l'esquive plus.
-Il faut quitter la cible avant. Les petits tirent un coup, les moyens deux à
-la suite (le second sur le refuge), les gros trois en éventail. Les boss
-gardent leurs attaques et y ajoutent des salves de rayons, sauf pendant les
-spell cards.
+**Les tirs de vengeance.** Un ennemi sur trois environ porte un losange
+rouge : abattu, il tire un dernier coup droit sur l'avion, un kunai blanc et
+rapide (trois en éventail pour un gros). Pas de vengeance pour un ennemi
+abattu trop près de l'avion, ni pour ceux que la bombe emporte.
 
-**Les tirs de vengeance.** Une option de l'écran titre (« Tirs de
-vengeance : OUI ») : un ennemi abattu tire un dernier coup, droit sur
-l'avion (un kunai blanc et rapide, un rayon en mode sniper, trois en éventail
-pour un gros), ce qui oblige à bouger sans cesse. Pas de vengeance pour un
-ennemi abattu trop près de l'avion, ni pour ceux que la bombe emporte.
+**Réglages cachés.** Le deuxième avion (le miroir), le mode sniper et le
+dosage de la vengeance sont toujours dans le code, à leur valeur par
+défaut ; `TitleRow::ALL` (`src/sim/mod.rs`) liste les lignes montrées sur
+l'écran titre.
 
 **Le temps qui se distend.** Quand l'avion est dans le pétrin (une dizaine
 de projectiles tout près de lui, ou plus de 500 à l'écran), tout le jeu

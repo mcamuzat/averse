@@ -141,13 +141,10 @@ pub enum TitleRow {
 }
 
 impl TitleRow {
-    pub const ALL: [TitleRow; 5] = [
-        TitleRow::Difficulty,
-        TitleRow::Levels,
-        TitleRow::Firing,
-        TitleRow::Revenge,
-        TitleRow::Craft,
-    ];
+    /// Les lignes montrées. Les autres réglages existent toujours, mais
+    /// restent cachés, à leur valeur par défaut : pour en remontrer un, il
+    /// suffit de l'ajouter ici.
+    pub const ALL: [TitleRow; 2] = [TitleRow::Difficulty, TitleRow::Levels];
 
     fn shifted(self, step: i32) -> Self {
         let i = Self::ALL.iter().position(|&r| r == self).expect("recensé") as i32;
@@ -181,14 +178,14 @@ impl Levels {
     }
 }
 
-/// Comment tirent les ennemis, choisi sur l'écran titre.
+/// Comment tirent les ennemis (réglage caché de l'écran titre).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Firing {
     /// Leurs motifs BulletML : couronnes, spirales, éventails.
+    #[default]
     Normal,
     /// Un ennemi sur `SNIPER_CHANCE` prend le fusil à rayon, les autres
     /// gardent leurs motifs.
-    #[default]
     Mixed,
     /// Tous au fusil à rayon : une cible se dessine sur l'avion, puis le
     /// coup part, presque instantané.
@@ -224,7 +221,7 @@ impl Firing {
     }
 }
 
-/// Les tirs de vengeance, choisis sur l'écran titre : un ennemi abattu
+/// Les tirs de vengeance (réglage caché de l'écran titre) : un ennemi abattu
 /// tire un dernier coup droit sur l'avion, ce qui oblige à bouger sans
 /// cesse.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -2478,10 +2475,10 @@ mod tests {
         assert_eq!(g.player.lives, lives - 1);
     }
 
-    #[test]
-    fn by_default_some_enemies_are_snipers_and_some_take_revenge() {
+    /// Les ennemis vus en 6000 images : combien, dont snipers et vengeurs.
+    fn census(firing: Firing) -> (usize, usize, usize) {
         let mut g = playing();
-        assert_eq!((g.firing, g.revenge), (Firing::Mixed, Revenge::Sometimes));
+        g.firing = firing;
         let (mut seen, mut snipers, mut avengers) = (std::collections::HashSet::new(), 0, 0);
         for _ in 0..6000 {
             autopilot(&mut g, 1);
@@ -2492,17 +2489,41 @@ mod tests {
                 }
             }
         }
-        let n = seen.len() as f32;
-        assert!(n > 60.0, "{n} ennemis");
-        let share = |k: usize| k as f32 / n;
-        assert!(
-            (share(snipers) - SNIPER_CHANCE).abs() < 0.12,
-            "{snipers}/{n}"
+        assert!(seen.len() > 60, "{} ennemis", seen.len());
+        (seen.len(), snipers, avengers)
+    }
+
+    #[test]
+    fn by_default_no_sniper_but_some_enemies_take_revenge() {
+        let g = playing();
+        assert_eq!(
+            (g.firing, g.revenge, g.craft),
+            (Firing::Normal, Revenge::Sometimes, Craft::Classic)
         );
-        assert!(
-            (share(avengers) - AVENGER_CHANCE).abs() < 0.12,
-            "{avengers}/{n}"
-        );
+        assert!(!g.firing.boss_raygun());
+        let (n, snipers, avengers) = census(g.firing);
+        assert_eq!(snipers, 0);
+        let share = avengers as f32 / n as f32;
+        assert!((share - AVENGER_CHANCE).abs() < 0.12, "{avengers}/{n}");
+    }
+
+    #[test]
+    fn mixed_firing_gives_some_enemies_the_raygun() {
+        let (n, snipers, _) = census(Firing::Mixed);
+        let share = snipers as f32 / n as f32;
+        assert!((share - SNIPER_CHANCE).abs() < 0.12, "{snipers}/{n}");
+    }
+
+    #[test]
+    fn the_title_screen_only_reaches_the_shown_settings() {
+        let mut g = Game::new(1);
+        for _ in 0..10 {
+            g.step(&Input {
+                row: 1,
+                ..Input::default()
+            });
+        }
+        assert_eq!(g.title_row, TitleRow::Levels, "la dernière ligne montrée");
     }
 
     #[test]

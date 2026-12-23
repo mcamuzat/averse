@@ -1,6 +1,6 @@
 [package]
 name = "averse"
-version = "0.1.0"
+version = "1.0.0"
 edition = "2024"
 description = "Manic shooter : vagues d'ennemis et boss générés, motifs de tir décrits en BulletML."
 license = "MIT"

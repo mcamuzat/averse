@@ -788,12 +788,9 @@ fn update_text(
     if let Ok(mut text) = panel.single_mut() {
         let p = &game.player;
         let mut s = format!(
-            "AVERSE · {}\navion {}\nniveaux {}\ntirs {}\nvengeance {}\n\nDÉCOR : {}\n\nRECORD\n{}\nSCORE\n{}\nVIE EN PLUS À\n{}\n\nVIES     {}\n{}\nFRÔLÉS   {}\nCONTINUES {}\n\nNIVEAU {}\nSECTION {}/{}",
+            "AVERSE · {}\nniveaux {}\n\nDÉCOR : {}\n\nRECORD\n{}\nSCORE\n{}\nVIE EN PLUS À\n{}\n\nVIES     {}\n{}\nFRÔLÉS   {}\nCONTINUES {}\n\nNIVEAU {}\nSECTION {}/{}",
             game.difficulty.label(),
-            game.craft.label().to_lowercase(),
             game.levels.label().to_lowercase(),
-            game.firing.label().to_lowercase(),
-            game.revenge.label().to_lowercase(),
             game.plan.terrain.biome.label(),
             game.hi_score.max(game.score),
             game.score,
