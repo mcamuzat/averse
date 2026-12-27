@@ -734,6 +734,8 @@ fn bomb_line(p: &averse::sim::player::Player) -> String {
 
 fn message_text(message: Message) -> String {
     match message {
+        // Les nouveaux venus cherchent des bonus : étoiles, glaçons…
+        Message::Stage(1) => "NIVEAU 1\n\nRien à ramasser :\névite les tirs et les ennemis".into(),
         Message::Stage(n) => format!("NIVEAU {n}"),
         Message::Warning => "ATTENTION\nUN BOSS APPROCHE".into(),
         Message::PhaseBonus(bonus) => format!("PHASE VAINCUE\n+{bonus}"),
@@ -817,7 +819,7 @@ fn update_text(
     if let Ok(mut text) = center.single_mut() {
         text.0 = match game.mode {
             Mode::Title => format!(
-                "AVERSE\n\nDes vagues, des boss,\net des projectiles par centaines.\n\nSeul le point blanc de l'avion\nest touchable.\n\n{}\n\n↑ ↓ choisir, ← → changer\nZ, W ou Espace pour commencer",
+                "AVERSE\n\nDes vagues, des boss,\net des projectiles par centaines.\n\nSeul le point blanc de l'avion\nest touchable.\nRien à ramasser :\névite les tirs et les ennemis.\n\n{}\n\n↑ ↓ choisir, ← → changer\nZ, W ou Espace pour commencer",
                 settings(game)
             ),
             Mode::Over => format!(
